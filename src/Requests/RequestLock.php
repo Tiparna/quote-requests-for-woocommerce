@@ -130,6 +130,7 @@ final class RequestLock implements ComponentInterface {
 			\usleep( 200_000 );
 		}
 
+		wp_cache_delete( get_current_user_id(), 'user_meta' ); // WordPress has read it before the wait, and the request before this one can have changed the products that RequestList keeps there.
 		$this->lock = $lock;
 	}
 

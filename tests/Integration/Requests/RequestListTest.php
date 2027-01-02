@@ -307,7 +307,7 @@ final class RequestListTest extends TestCase {
 		$new = $this->add_to_request( $this->create_product( 50 ), 3 );
 
 		$this->log_in( $grace );
-		self::assertSame( array( $kept => 12, $shared => 2, $new => 3 ), $this->read() ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- The quantities.
+		self::assertSame( array( $kept => 12, $shared => 2, $new => 3 ), \array_map( 'intval', \array_column( WC()->session->get( RequestList::SESSION_KEY ), 'quantity', 'key' ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- The quantities.
 
 		// The account has it although the customer opened no page of their request in this session.
 		$this->end_visit();
@@ -315,17 +315,22 @@ final class RequestListTest extends TestCase {
 		self::assertSame( array( $kept => 12, $shared => 2, $new => 3 ), $this->read() ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- The quantities.
 	}
 
-	// WordPress reads the account before RequestLock has the second press of a double click wait for the first, which sends the request.
-	public function test_a_request_sent_meanwhile_does_not_come_back_from_the_account(): void {
+	// A page waits for no other request, and a customer who comes back has nothing in the session yet.
+	public function test_a_page_does_not_bring_back_a_request_sent_meanwhile(): void {
 		global $wpdb;
 		$grace = $this->create_user( 'grace', 'customer' );
 		wp_set_current_user( $grace );
 		$this->add_to_request( $this->create_product( 5 ) );
-		get_user_meta( $grace );
-		WC()->session->set( RequestList::SESSION_KEY, null );
-		$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => $wpdb->get_blog_prefix() . 'tiparna_qrwc_saved_request' ) ); // phpcs:ignore WordPress.DB -- As another request does it.
+		$this->end_visit();
+		wp_set_current_user( $grace );
 
-		self::assertSame( array(), $this->read() );
+		$list = new RequestList();
+		self::assertCount( 1, $list->open()->get_cart() );
+		$wpdb->delete( $wpdb->usermeta, array( 'user_id' => $grace, 'meta_key' => $wpdb->get_blog_prefix() . 'tiparna_qrwc_saved_request' ) ); // phpcs:ignore WordPress.DB, WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- As another request does it.
+		$list->close();
+
+		wp_cache_delete( $grace, 'user_meta' );
+		self::assertSame( array( false, null ), array( get_user_option( 'tiparna_qrwc_saved_request' ), WC()->session->get( RequestList::SESSION_KEY ) ) );
 	}
 
 	public function test_a_site_that_keeps_no_carts_keeps_no_requests(): void {

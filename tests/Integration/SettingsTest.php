@@ -291,6 +291,7 @@ final class SettingsTest extends TestCase {
 		$posted += array(
 			'tiparna_qrwc_end_date_message' => '',
 			'tiparna_qrwc_pdf_footer'       => '',
+			'tiparna_qrwc_pdf_shop_address' => '',
 			'save'                          => 'Save changes',
 		);
 		\WC_Admin_Settings::save_fields( self::$tab->get_settings_for_section( $section ), $posted );

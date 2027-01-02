@@ -107,6 +107,7 @@ final class QuotePdfTest extends TestCase {
 
 		self::assertNotNull( $pdf );
 		self::assertStringContainsString( '1 Main Street', $html );
+		self::assertStringContainsString( '555-0100', $html );
 		self::assertSame( array( $is_named, $is_named ), array( \str_contains( $html, '2 Side Street' ), \str_contains( $html, '555-0199' ) ) );
 	}
 

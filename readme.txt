@@ -18,7 +18,7 @@ Not every product has a fixed price. Prices can change too often to keep up with
 
 Customers see their quotes in their account, or without an account through a link, and accept or decline them there. The order takes over the quote's amounts as they stand, so a price or tax rate that changed since does not change them, and the customer pays it like any other order. Staff can accept a quote for a customer who calls.
 
-Customers can request a quote on your website, once you switch that on. A button beside WooCommerce's own puts a product on their request with the options they chose, and leaves their cart as it is. On a page of its own they change quantities, write a message and send the request, with or without an account. Logged in, they find a request they have not sent yet again on their next visit, on any device. You choose who can request a quote and for which products, for the whole shop or for a single product.
+Customers can request a quote on your website, once you switch that on. A button beside WooCommerce's own puts a product on their request with the options they chose, and leaves their cart as it is. On a page of its own they change quantities, write a message and send the request, with or without an account. For a customer who is logged in, the products on a request they have not sent yet are still there on their next visit, on any device. You choose who can request a quote and for which products, for the whole shop or for a single product.
 
 You can also sell products only by quote. Customers then request them and cannot buy them, and you can hide their prices, so that nobody reads them on your website, not in its page source or its product data for search engines either. Products that are not in stock can be requested too, if you allow it.
 
@@ -56,7 +56,7 @@ If the minimum required version of WooCommerce is present, you will find a `Quot
 1. Choose whether customers must give a reason when they decline a quote.
 1. Choose the shop's name and address, the logo, the footer and the paper size of a quote's PDF, and whether it shows the customer's phone number.
 1. Choose how quotes are linked to each other and to orders, if Linked Orders for WooCommerce is active.
-1. Choose whether to remove the plugin's settings when it is uninstalled.
+1. Choose whether to remove the plugin's settings, and the requests customers have not sent yet, when it is uninstalled.
 
 == Frequently Asked Questions ==
 
@@ -92,7 +92,7 @@ Copies of version 1's templates in your theme are no longer used.
 
 = Can I change the emails and the PDF? =
 
-Yes. Under `WooCommerce > Settings > Emails` you can switch each email on or off, change its subject, its heading and the text at its end, choose how many days before the end date the reminder goes out, and choose whether the email with the quote carries the PDF. A quote with several hundred items can go out without one, depending on the memory your server gives PHP. What the PDF shows of your shop, such as its name, its address, the logo and a footer, is in the `Quotes` tab. A theme can replace the plugin's templates for both, in its folder `woocommerce/quote-requests-for-woocommerce/`.
+Yes. Under `WooCommerce > Settings > Emails` you can switch each email on or off, change its subject, its heading and the text at its end, choose how many days before the end date the reminder goes out, and choose whether the email with the quote carries the PDF. A quote with several hundred items can go out without one, depending on the memory your server gives PHP. In the `Quotes` tab you set the shop's name and address, the logo, the footer and the paper size of the PDF, and whether it shows the customer's phone number. A theme can replace the plugin's templates for both, in its folder `woocommerce/quote-requests-for-woocommerce/`.
 
 = Which languages can the PDF show? =
 

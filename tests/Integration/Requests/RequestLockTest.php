@@ -121,6 +121,19 @@ final class RequestLockTest extends TestCase {
 		self::assertSame( LockClaim::Acquired, $this->claim( $grace ) );
 	}
 
+	// WordPress has read the account before the second press of a double click waits for the first, which sends the request.
+	public function test_a_request_that_waited_reads_the_customers_account_again(): void {
+		global $wpdb;
+		$grace = $this->create_user( 'grace', 'customer' );
+		update_user_option( $grace, 'tiparna_qrwc_saved_request', array( 'a' => array( 'quantity' => 1 ) ) );
+		get_user_meta( $grace );
+		$wpdb->delete( $wpdb->usermeta, array( 'user_id' => $grace, 'meta_key' => $wpdb->get_blog_prefix() . 'tiparna_qrwc_saved_request' ) ); // phpcs:ignore WordPress.DB, WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- As another request does it.
+
+		$this->start_request( array( 'tiparna_qrwc_request' => 'send' ), $grace );
+
+		self::assertFalse( get_user_option( 'tiparna_qrwc_saved_request' ) );
+	}
+
 	// WooCommerce reads the session at priority 0 of the one and stores it at 20 of the other.
 	public function test_the_lock_spans_the_session(): void {
 		$hooked = array();

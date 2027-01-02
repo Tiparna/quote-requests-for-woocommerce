@@ -226,7 +226,7 @@ final class Settings implements ComponentInterface, SettingsTabDefinitionInterfa
 					'type'     => 'checkbox',
 					'id'       => Options::DELETE_DATA,
 					'title'    => __( 'Remove settings on uninstallation', 'quote-requests-for-woocommerce' ),
-					'desc'     => __( 'Delete the plugin\'s settings when it is uninstalled, so it must be configured again if it is installed later', 'quote-requests-for-woocommerce' ),
+					'desc'     => __( 'Delete the plugin\'s settings and the requests customers have not sent yet when it is uninstalled, which cannot be undone', 'quote-requests-for-woocommerce' ),
 					/* translators: %s: A line of PHP. */
 					'desc_tip' => \sprintf( __( 'Quotes stay, as orders do when WooCommerce is uninstalled. To delete them too, add %s to wp-config.php first.', 'quote-requests-for-woocommerce' ), '<code>define( \'' . QuoteDeletion::CONSENT . '\', true );</code>' ),
 				)

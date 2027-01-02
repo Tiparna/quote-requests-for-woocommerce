@@ -45,7 +45,7 @@ test.describe( 'Settings tab', () => {
 			'page=wc-settings&tab=tiparna-quote-requests'
 		);
 		const consent = page.getByRole( 'checkbox', {
-			name: "Delete the plugin's settings when it is uninstalled",
+			name: "Delete the plugin's settings and the requests customers have not sent yet",
 		} );
 		await expect( consent ).not.toBeChecked();
 

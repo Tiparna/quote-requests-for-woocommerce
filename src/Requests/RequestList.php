@@ -28,7 +28,7 @@ final class RequestList implements ComponentInterface {
 	public const string SESSION_KEY = 'tiparna_qrwc_request';
 
 	/**
-	 * The user option that holds the products of a logged-in customer, one for each site, from which a new session takes them.
+	 * The user option that holds the products of a logged-in customer, one for each site, which is read where the session has none.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -200,12 +200,7 @@ final class RequestList implements ComponentInterface {
 	 * @return  array<array<mixed>>
 	 */
 	protected static function get_saved(): array {
-		if ( ! self::saves_with_account() ) {
-			return array();
-		}
-
-		wp_cache_delete( get_current_user_id(), 'user_meta' ); // WordPress has read it before RequestLock waited for the customer's other request, which can have sent these products.
-		return \array_filter( (array) get_user_option( self::SAVED_KEY ), 'is_array' );
+		return self::saves_with_account() ? \array_filter( (array) get_user_option( self::SAVED_KEY ), 'is_array' ) : array();
 	}
 
 	/**

@@ -219,8 +219,8 @@ final class DeprecatedApiTest extends TestCase {
 		self::assertSame( array( array( 'dws_qrwc_create_order_from_quote', 'tiparna_qrwc_accept_quote()' ) ), $this->deprecated );
 
 		// What was asked for with a refused call is not kept for the next one.
-		$quote  = $this->create_offer();
-		$refuse = static fn (): \WP_Error => new \WP_Error( 'acme_closed', 'We are closed today.' );
+		$quote   = $this->create_offer();
+		$refuse  = static fn (): \WP_Error => new \WP_Error( 'acme_closed', 'We are closed today.' );
 		add_filter( 'quote_requests_for_woocommerce/quote/actions/can_accept', $refuse );
 		$refused = dws_qrwc_create_order_from_quote( $quote, array( 'status' => 'on-hold' ) );
 		remove_filter( 'quote_requests_for_woocommerce/quote/actions/can_accept', $refuse );

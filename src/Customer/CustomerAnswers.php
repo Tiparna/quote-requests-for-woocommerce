@@ -91,8 +91,9 @@ final class CustomerAnswers implements ComponentInterface {
 		$quote_id = \filter_var( wp_unslash( $_POST['quote_id'] ?? '' ), \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0;
 		$key      = \is_string( $_POST['quote_key'] ?? null ) ? sanitize_text_field( wp_unslash( $_POST['quote_key'] ) ) : '';
 		$args     = array(
-			'offer_hash' => \is_string( $_POST['offer_hash'] ?? null ) ? sanitize_key( $_POST['offer_hash'] ) : '',
-			'reason'     => \is_string( $_POST['reason'] ?? null ) ? sanitize_textarea_field( wp_unslash( $_POST['reason'] ) ) : '',
+			'offer_hash'  => \is_string( $_POST['offer_hash'] ?? null ) ? sanitize_key( $_POST['offer_hash'] ) : '',
+			'reason'      => \is_string( $_POST['reason'] ?? null ) ? sanitize_textarea_field( wp_unslash( $_POST['reason'] ) ) : '',
+			'is_customer' => true,
 		);
 		$nonce    = \is_string( $_POST['_wpnonce'] ?? null ) ? sanitize_key( $_POST['_wpnonce'] ) : '';
 		// phpcs:enable

@@ -73,9 +73,9 @@ final class Answering {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   int                                         $quote_id The quote's id.
-	 * @param   string                                      $status   The status: accepted, rejected or cancelled.
-	 * @param   array{offer_hash?: string, reason?: string} $args     The hash of the offer that is answered, where the answer holds for that offer alone, and the reason as plain text.
+	 * @param   int                                                             $quote_id The quote's id.
+	 * @param   string                                                          $status   The status: accepted, rejected or cancelled.
+	 * @param   array{offer_hash?: string, reason?: string, is_customer?: bool} $args     The hash of the offer that is answered, where the answer holds for that offer alone, the reason as plain text, and for v1's filters whether the customer answers, which the rights of the current user tell where it is left out.
 	 *
 	 * @return  \Tiparna_QRWC_Quote|\WP_Error
 	 */
@@ -100,7 +100,7 @@ final class Answering {
 		}
 
 		$is_refused = OrderType::STATUS_ACCEPTED === $present || ! $quote->can_change_status_to( $status );
-		$refusal    = $is_refused ? '' : self::get_v1_refusal( $quote, $status );
+		$refusal    = $is_refused ? '' : self::get_v1_refusal( $quote, $status, $args['is_customer'] ?? ! current_user_can( 'edit_shop_order', $quote_id ) ); // phpcs:ignore WordPress.WP.Capabilities.Unknown -- The meta capability of WooCommerce's order type.
 		if ( \is_string( $refusal ) ) {
 			return new \WP_Error(
 				'tiparna_qrwc_answer_refused',
@@ -182,11 +182,11 @@ final class Answering {
 	 *
 	 * @template TAnswer of true|\WC_Order
 	 *
-	 * @param   \Tiparna_QRWC_Quote                $quote       The quote.
-	 * @param   string                             $status      The one status in which v1 took the answer.
-	 * @param   callable(int): (TAnswer|\WP_Error) $answer      The function that answers a quote by its id.
-	 * @param   bool                               $is_customer Whether the customer answers, rather than staff in their place.
-	 * @param   string|null                        $note        A note to leave on the quote, or null for none.
+	 * @param   \Tiparna_QRWC_Quote                                          $quote       The quote.
+	 * @param   string                                                       $status      The one status in which v1 took the answer.
+	 * @param   callable(int, array{is_customer: bool}): (TAnswer|\WP_Error) $answer      The function that answers a quote by its id.
+	 * @param   bool                                                         $is_customer Whether the customer answers, rather than staff in their place.
+	 * @param   string|null                                                  $note        A note to leave on the quote, or null for none.
 	 *
 	 * @return  TAnswer|\WP_Error
 	 */
@@ -201,7 +201,7 @@ final class Answering {
 			return new \WP_Error( 'error', $error->getMessage() );
 		}
 
-		$result = $answer( $quote->get_id() );
+		$result = $answer( $quote->get_id(), array( 'is_customer' => $is_customer ) );
 		if ( is_wp_error( $result ) ) {
 			return 'tiparna_qrwc_answer_refused' === $result->get_error_code() ? new \WP_Error( 'dws_invalid_status', $result->get_error_message() ) : $result;
 		}
@@ -229,12 +229,13 @@ final class Answering {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   \Tiparna_QRWC_Quote $quote  The quote.
-	 * @param   string              $status The status: accepted, rejected or cancelled.
+	 * @param   \Tiparna_QRWC_Quote $quote       The quote.
+	 * @param   string              $status      The status: accepted, rejected or cancelled.
+	 * @param   bool                $is_customer Whether the customer answers, rather than staff in their place.
 	 *
 	 * @return  string|null
 	 */
-	protected static function get_v1_refusal( \Tiparna_QRWC_Quote $quote, string $status ): ?string {
+	protected static function get_v1_refusal( \Tiparna_QRWC_Quote $quote, string $status, bool $is_customer ): ?string {
 		$answer = match ( $status ) {
 			OrderType::STATUS_ACCEPTED => 'accept',
 			OrderType::STATUS_REJECTED => 'reject',
@@ -254,7 +255,7 @@ final class Answering {
 		 * @param       \Tiparna_QRWC_Quote $quote       The quote.
 		 * @param       bool                $is_customer Whether the customer answers, rather than staff in their place.
 		 */
-		$can = apply_filters_deprecated( "quote_requests_for_woocommerce/quote/actions/can_$answer", array( true, $quote, ! current_user_can( 'edit_shop_order', $quote->get_id() ) ), '2.0.0', 'quote_requests_for_woocommerce/quote/can_change_status' ); // phpcs:ignore WordPress.WP.Capabilities.Unknown -- The meta capability of WooCommerce's order type.
+		$can = apply_filters_deprecated( "quote_requests_for_woocommerce/quote/actions/can_$answer", array( true, $quote, $is_customer ), '2.0.0', 'quote_requests_for_woocommerce/quote/can_change_status' );
 		return is_wp_error( $can ) ? $can->get_error_message() : null;
 	}
 

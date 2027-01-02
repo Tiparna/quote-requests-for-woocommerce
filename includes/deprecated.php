@@ -339,7 +339,7 @@ function dws_qrwc_create_order_from_quote( Tiparna_QRWC_Quote $quote, array $arg
 	};
 	add_action( 'quote_requests_for_woocommerce/order_from_quote/before_save', $set_props, PHP_INT_MIN, 2 );
 	try {
-		return Answering::answer_as_v1( $quote, OrderType::STATUS_WAITING, tiparna_qrwc_accept_quote( ... ), true, null );
+		return Answering::answer_as_v1( $quote, OrderType::STATUS_WAITING, tiparna_qrwc_accept_quote( ... ), false, null );
 	} finally {
 		remove_action( 'quote_requests_for_woocommerce/order_from_quote/before_save', $set_props, PHP_INT_MIN );
 	}

@@ -1,0 +1,4 @@
+Significance: major
+Type: removed
+
+v1's functions that read settings, such as dws_qrwc_get_validated_setting() and dws_qrwc_get_validated_product_setting(); use get_option() with a setting's option, such as tiparna_qrwc_validity_days.

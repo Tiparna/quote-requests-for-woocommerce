@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+dws_qrwc_create_order_from_quote() also accepts the quote, and refuses one that does not wait for its customer, where v1 made an order of any quote and left its status as it was, and dws_qrwc_create_quote() refuses the quote_id of a quote that exists, which v1 changed.

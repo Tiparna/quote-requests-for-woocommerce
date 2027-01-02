@@ -88,7 +88,7 @@ Yes. Open your page for quotes in the editor. If it still holds version 1's shor
 
 The items, conditions and buttons are locked against removal, because customers agree to what they read there. To remove one or to put it into a column, unlock it first in the block's menu.
 
-Copies of version 1's templates in your theme are no longer used.
+Copies of version 1's templates in your theme are no longer used. After the update, a notice in the admin area names them, and the pages that hold the shortcode, which works until version 3.
 
 = Can I change the emails and the PDF? =
 
@@ -102,14 +102,24 @@ All that are written in Latin, Greek or Cyrillic letters. The PDF has no letters
 
 They stay, as your orders do when you uninstall WooCommerce. To delete them too, add `define( 'TIPARNA_QRWC_REMOVE_ALL_DATA', true );` to `wp-config.php` before you delete the plugin. The orders made from accepted quotes stay in every case.
 
+If you chose to remove the settings too, the requests that customers have not sent yet go with them. What WooCommerce still keeps of such a request for the customer's visit, it deletes by itself, after two days for visitors and seven for logged-in customers.
+
 = How can I get help if I'm stuck? =
 
 You can open a community support ticket here at [wordpress.org](https://wordpress.org/support/plugin/quote-requests-for-woocommerce/).
 
+== Screenshots ==
+
+1. The button that puts a product on a customer's request, beside WooCommerce's own.
+2. The page on which customers check their request and send it.
+3. A quote in the editor, where you arrange its parts.
+4. The settings for requests and for selling only by quote.
+5. A product whose price is hidden, with the text in its place.
+
 == Upgrade Notice ==
 
 = 2.0.0 =
-Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.4. The order type dws_shop_quote becomes tiparna_shop_quote and stored names move to tiparna_qrwc_: update code that names them. Your quotes and settings move along; a theme's copies of v1's templates are no longer used.
+Requires PHP 8.5, WordPress 7.2 and WooCommerce 11.4. Your quotes and settings move along. Categories chosen for requests now include their subcategories. Copies of version 1's templates in a theme are no longer used. Code that names the order type dws_shop_quote must name tiparna_shop_quote.
 
 == Changelog ==
 

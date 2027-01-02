@@ -1,0 +1,4 @@
+Significance: major
+Type: removed
+
+v1's functions and hooks that printed or changed its templates, its boxes in a quote's editor, its words in the cart, the checkout and the emails, and the links that answered a quote on a click; use the blocks' render_block_{name} filters, WooCommerce's hooks for its order screens and emails, and the quote_requests_for_woocommerce/request_form/ hooks.

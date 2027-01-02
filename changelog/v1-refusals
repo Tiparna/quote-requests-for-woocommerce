@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+The quote/actions/can_accept, can_reject and can_cancel filters can refuse an answer, but no longer allow one that the quote itself refuses.

@@ -1,0 +1,4 @@
+Significance: major
+Type: added
+
+After the update, those who manage the shop read which copies of v1's templates in the theme are no longer used, and which pages hold the [dws_qrwc_quote_tracking] shortcode, which works until 3.0.0 and which the Quote block replaces.

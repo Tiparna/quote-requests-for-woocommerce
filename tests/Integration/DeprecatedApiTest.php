@@ -168,9 +168,12 @@ final class DeprecatedApiTest extends TestCase {
 		}
 
 		self::assertTrue( dws_qrwc_reject_quote( $waiting, true, 'Too late.' ) );
-		self::assertTrue( dws_qrwc_cancel_quote( $request, false ) );
+		wp_set_current_user( 1 );
+		self::assertTrue( dws_qrwc_cancel_quote( $request, false, 'They called.' ) );
+		wp_set_current_user( 0 );
 		self::assertSame( array( 'quote-rejected', 'quote-cancelled' ), array( $waiting->get_status(), $request->get_status() ) );
-		self::assertContains( 'Too late.', $this->get_notes( $waiting ) );
+		self::assertSame( 'system', \array_column( wc_get_order_notes( array( 'order_id' => $waiting->get_id() ) ), 'added_by', 'content' )['Too late.'] ?? null );
+		self::assertSame( get_userdata( 1 )->display_name, \array_column( wc_get_order_notes( array( 'order_id' => $request->get_id() ) ), 'added_by', 'content' )['They called.'] ?? null );
 		self::assertSame( array( 'dws_qrwc_cancel_quote', 'tiparna_qrwc_cancel_quote()' ), $this->deprecated[0] );
 		self::assertSame( array( 'dws_qrwc_reject_quote', 'tiparna_qrwc_reject_quote()' ), $this->deprecated[1] );
 	}

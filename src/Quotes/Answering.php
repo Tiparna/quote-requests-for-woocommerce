@@ -202,7 +202,6 @@ final class Answering {
 			$store->read( $stale );
 		}
 
-		$quote->read_meta_data( true );
 		if ( ! \is_null( $note ) && '' !== $note ) {
 			$quote->add_order_note( $note, 0, ! $is_customer );
 		}

@@ -1,0 +1,4 @@
+Significance: major
+Type: removed
+
+v1's functions and filters that list the statuses for each answer, a quote's kinds of dates and its kinds of items; use Tiparna_QRWC_Quote::can_change_status_to() and the quote_requests_for_woocommerce/quote/can_change_status filter.

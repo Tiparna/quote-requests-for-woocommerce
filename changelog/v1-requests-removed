@@ -1,0 +1,4 @@
+Significance: major
+Type: removed
+
+v1's functions about requests, such as dws_qrwc_get_request_list(), dws_qrwc_wc_cart_has_quote_request_items(), dws_qrwc_is_valid_request_product() and dws_qrwc_is_valid_request_customer(), since a request no longer lies in the cart; use tiparna_qrwc_can_request_product() and tiparna_qrwc_is_request_cart().

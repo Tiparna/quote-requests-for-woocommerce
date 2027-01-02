@@ -1,0 +1,4 @@
+Significance: major
+Type: deprecated
+
+v1's functions for the plugin's header, its hooks' names, and for reading, creating, accepting, rejecting and cancelling quotes, and the DWS_QRWC_NAME, DWS_QRWC_VERSION, DWS_QRWC_PATH, DWS_QRWC_MIN_PHP and DWS_QRWC_MIN_WP constants, each of which still works until 3.0.0, with a notice that names its replacement where it has one.

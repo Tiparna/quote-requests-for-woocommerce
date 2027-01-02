@@ -1,0 +1,4 @@
+Significance: major
+Type: deprecated
+
+DWS_Quote, which stays as an alias of the model class, Tiparna_QRWC_Quote, once the plugin has booted, and its methods get_quote_number(), get_quote_key(), get_view_quote_url(), get_date_accepted(), get_date_rejected(), get_date_expired() and get_date_cancelled(), while get_accept_quote_url(), get_reject_quote_url() and get_cancel_quote_url() return the quote's page, where the customer answers.

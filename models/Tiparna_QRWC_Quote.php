@@ -2,6 +2,7 @@
 
 use Automattic\WooCommerce\Enums\OrderStatus;
 use Automattic\WooCommerce\Utilities\OrderUtil;
+use Tiparna\QuoteRequests\Customer\QuotePage;
 use Tiparna\QuoteRequests\Options;
 use Tiparna\QuoteRequests\Quotes\Answering;
 use Tiparna\QuoteRequests\Quotes\OrderType;
@@ -401,19 +402,6 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 */
 	#[\Override]
 	public function get_view_order_url(): string {
-		$page = Options::get_tracking_page();
-		$url  = match ( true ) {
-			0 !== $this->get_customer_id() && '' !== get_option( 'woocommerce_myaccount_view-quote_endpoint', 'view-quote' ) => wc_get_endpoint_url( 'view-quote', (string) $this->get_id(), wc_get_page_permalink( 'myaccount' ) ),
-			0 !== $page => add_query_arg(
-				array(
-					'quote_id'  => $this->get_id(),
-					'quote_key' => $this->get_order_key(),
-				),
-				(string) get_permalink( $page )
-			),
-			default => '',
-		};
-
 		/**
 		 * Filters the address at which the customer sees a quote.
 		 *
@@ -424,7 +412,7 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 		 * @param       string             $url   The address, or an empty string where the shop has no page for quotes.
 		 * @param       Tiparna_QRWC_Quote $quote The quote.
 		 */
-		$url = apply_filters_deprecated( 'quote_requests_for_woocommerce/quote/get_view_url', array( $url, $this ), '2.0.0', 'woocommerce_get_view_order_url' );
+		$url = apply_filters_deprecated( 'quote_requests_for_woocommerce/quote/get_view_url', array( QuotePage::get_url( $this ), $this ), '2.0.0', 'woocommerce_get_view_order_url' );
 
 		/** This filter is documented in woocommerce/includes/class-wc-order.php */
 		$url = apply_filters( 'woocommerce_get_view_order_url', $url, $this ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.

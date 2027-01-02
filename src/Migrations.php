@@ -324,7 +324,7 @@ final class Migrations {
 		}
 
 		$links = array();
-		$ids   = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM %i WHERE post_content LIKE %s AND post_type <> 'revision' AND post_status NOT IN ( 'trash', 'auto-draft' ) ORDER BY ID LIMIT 5", $wpdb->posts, '%' . $wpdb->esc_like( '[dws_qrwc_quote_tracking' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- WordPress's own search passes over the types that are not public.
+		$ids   = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM %i WHERE post_content LIKE %s AND post_type = 'page' AND post_status NOT IN ( 'trash', 'auto-draft' ) ORDER BY ID LIMIT 5", $wpdb->posts, '%' . $wpdb->esc_like( '[dws_qrwc_quote_tracking' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A step reads stored rows directly.
 		foreach ( $ids as $id ) {
 			$links[] = \sprintf( '<a href="%1$s">%2$s</a>', esc_url( admin_url( "post.php?post=$id&action=edit" ) ), esc_html( get_the_title( (int) $id ) ) );
 		}
@@ -333,7 +333,7 @@ final class Migrations {
 		$messages = array();
 		if ( array() !== $copies ) {
 			/* translators: %s: The files. */
-			$messages['v1-templates'] = \sprintf( __( 'Your theme holds templates of Quote Requests 1, which version 2 does not use: %s. You arrange the page of a quote in the editor now, and the readme names the templates with which a theme can change the emails and the PDF.', 'quote-requests-for-woocommerce' ), \implode( ', ', $copies ) );
+			$messages['v1-templates'] = \sprintf( __( 'Your theme holds templates of Quote Requests 1, which version 2 does not use: %s. You arrange the page of a quote in the editor now, and the readme says how a theme can change the emails and the PDF.', 'quote-requests-for-woocommerce' ), \implode( ', ', $copies ) );
 		}
 
 		if ( array() !== $links ) {

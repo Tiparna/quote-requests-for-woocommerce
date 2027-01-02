@@ -175,7 +175,7 @@ final class Answering {
 	}
 
 	/**
-	 * Answers a quote for code written against v1, which handed over the quote itself, with changes it may not have saved, and then read the answer from it.
+	 * Answers a quote for code written against v1, which handed over the quote itself, with changes it may not have saved, and then read the answer from it, and which v1 refused a second answer.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -183,14 +183,24 @@ final class Answering {
 	 * @template TAnswer of true|\WC_Order
 	 *
 	 * @param   \Tiparna_QRWC_Quote                $quote       The quote.
+	 * @param   string                             $status      The one status in which v1 took the answer.
 	 * @param   callable(int): (TAnswer|\WP_Error) $answer      The function that answers a quote by its id.
 	 * @param   bool                               $is_customer Whether the customer answers, rather than staff in their place.
 	 * @param   string|null                        $note        A note to leave on the quote, or null for none.
 	 *
 	 * @return  TAnswer|\WP_Error
 	 */
-	public static function answer_as_v1( \Tiparna_QRWC_Quote $quote, callable $answer, bool $is_customer, ?string $note ): true|\WC_Order|\WP_Error {
+	public static function answer_as_v1( \Tiparna_QRWC_Quote $quote, string $status, callable $answer, bool $is_customer, ?string $note ): true|\WC_Order|\WP_Error {
+		if ( ! $quote->has_status( $status ) ) {
+			return new \WP_Error( 'dws_invalid_status', __( 'The quote does not take this answer in its present status.', 'quote-requests-for-woocommerce' ) );
+		}
+
 		$quote->save();
+		$error = $quote->get_last_save_error(); // WooCommerce catches what is thrown while it saves.
+		if ( ! \is_null( $error ) ) {
+			return new \WP_Error( 'error', $error->getMessage() );
+		}
+
 		$result = $answer( $quote->get_id() );
 		if ( is_wp_error( $result ) ) {
 			return 'tiparna_qrwc_answer_refused' === $result->get_error_code() ? new \WP_Error( 'dws_invalid_status', $result->get_error_message() ) : $result;
@@ -242,9 +252,9 @@ final class Answering {
 		 *
 		 * @param       true|\WP_Error      $can         True, since the quote's own rules let it take the answer.
 		 * @param       \Tiparna_QRWC_Quote $quote       The quote.
-		 * @param       bool                $is_customer Always true, where v1 told an answer by staff apart.
+		 * @param       bool                $is_customer Whether the customer answers, rather than staff in their place.
 		 */
-		$can = apply_filters_deprecated( "quote_requests_for_woocommerce/quote/actions/can_$answer", array( true, $quote, true ), '2.0.0', 'quote_requests_for_woocommerce/quote/can_change_status' );
+		$can = apply_filters_deprecated( "quote_requests_for_woocommerce/quote/actions/can_$answer", array( true, $quote, ! current_user_can( 'edit_shop_order', $quote->get_id() ) ), '2.0.0', 'quote_requests_for_woocommerce/quote/can_change_status' ); // phpcs:ignore WordPress.WP.Capabilities.Unknown -- The meta capability of WooCommerce's order type.
 		return is_wp_error( $can ) ? $can->get_error_message() : null;
 	}
 
@@ -284,28 +294,6 @@ final class Answering {
 		$order = self::make_order( $quote );
 		Transaction::start();
 		try {
-			$props = array(
-				'status'        => $order->get_status(),
-				'customer_id'   => $order->get_customer_id(),
-				'customer_note' => $order->get_customer_note(),
-				'created_via'   => $order->get_created_via(),
-			);
-
-			/**
-			 * Filters the order's status, customer_id, customer_note and created_via, before the order of an accepted quote is stored.
-			 *
-			 * @since       1.0.0
-			 * @version     2.0.0
-			 * @deprecated  2.0.0 Use quote_requests_for_woocommerce/order_from_quote/before_save.
-			 *
-			 * @param       array<string, mixed> $props    The properties.
-			 * @param       \Tiparna_QRWC_Quote  $quote    The quote.
-			 * @param       array<string, mixed> $given    The same properties, where v1 passed the arguments of its function.
-			 * @param       array<string, mixed> $defaults The same properties, where v1 passed its defaults.
-			 */
-			$filtered = (array) apply_filters_deprecated( 'quote_requests_for_woocommerce/create_order_from_quote_args', array( $props, $quote, $props, $props ), '2.0.0', 'quote_requests_for_woocommerce/order_from_quote/before_save' );
-			$order->set_props( \array_intersect_key( $filtered, $props ) );
-
 			/**
 			 * Fires before the order of an accepted quote is stored, to change it.
 			 *
@@ -318,6 +306,28 @@ final class Answering {
 			 * @param   \Tiparna_QRWC_Quote $quote The quote.
 			 */
 			do_action( 'quote_requests_for_woocommerce/order_from_quote/before_save', $order, $quote );
+
+			$props = array(
+				'status'        => $order->get_status( 'edit' ),
+				'customer_id'   => $order->get_customer_id( 'edit' ),
+				'customer_note' => $order->get_customer_note( 'edit' ),
+				'created_via'   => $order->get_created_via( 'edit' ),
+			);
+
+			/**
+			 * Filters the order's status, customer_id, customer_note and created_via, before the order of an accepted quote is stored and after the hook that replaces it, since v1's filter had the last word on them.
+			 *
+			 * @since       1.0.0
+			 * @version     2.0.0
+			 * @deprecated  2.0.0 Use quote_requests_for_woocommerce/order_from_quote/before_save.
+			 *
+			 * @param       array<string, mixed> $props    The properties.
+			 * @param       \Tiparna_QRWC_Quote  $quote    The quote.
+			 * @param       array<string, mixed> $given    The same properties, where v1 passed the arguments of its function.
+			 * @param       array<string, mixed> $defaults The same properties, where v1 passed its defaults.
+			 */
+			$filtered = (array) apply_filters_deprecated( 'quote_requests_for_woocommerce/create_order_from_quote_args', array( $props, $quote, $props, $props ), '2.0.0', 'quote_requests_for_woocommerce/order_from_quote/before_save' );
+			$order->set_props( \array_intersect_key( $filtered, $props ) );
 
 			$order->save();
 			$error = $order->get_last_save_error(); // WooCommerce catches what is thrown while it saves.

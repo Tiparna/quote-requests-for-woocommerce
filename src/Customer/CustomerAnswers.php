@@ -111,7 +111,8 @@ final class CustomerAnswers implements ComponentInterface {
 			return;
 		}
 
-		$result = match ( $answer ) {
+		$changes = did_action( 'quote_requests_for_woocommerce/quote/status_changed' );
+		$result  = match ( $answer ) {
 			'accept' => tiparna_qrwc_accept_quote( $quote_id, $args ),
 			'reject' => tiparna_qrwc_reject_quote( $quote_id, $args ),
 			'cancel' => tiparna_qrwc_cancel_quote( $quote_id, $args ),
@@ -126,7 +127,10 @@ final class CustomerAnswers implements ComponentInterface {
 			$result->needs_payment() => $result->get_checkout_payment_url(),
 			default => $result->get_checkout_order_received_url(),
 		};
-		self::tell_v1_code( $quote_id, $answer, $url );
+		if ( did_action( 'quote_requests_for_woocommerce/quote/status_changed' ) > $changes ) { // Not where the customer sent the same answer before.
+			self::tell_v1_code( $quote_id, $answer, $url );
+		}
+
 		if ( '' !== $url ) { // A shop can show the quotes on a page that its settings do not name, which then shows the answered quote itself.
 			wp_safe_redirect( $url );
 			exit;

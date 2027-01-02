@@ -181,6 +181,31 @@ final class QuotePage implements ComponentInterface {
 		return (int) apply_filters( 'quote_requests_for_woocommerce/quote_lookup/quote_id', \filter_var( $id, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0, $number );
 	}
 
+	/**
+	 * Returns the address at which a quote's customer sees it, before any filter: in their account, or with the quote's key on the shop's page for quotes, or an empty string where the shop has neither.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   \Tiparna_QRWC_Quote $quote The quote.
+	 *
+	 * @return  string
+	 */
+	public static function get_url( \Tiparna_QRWC_Quote $quote ): string {
+		$page = Options::get_tracking_page();
+		return match ( true ) {
+			0 !== $quote->get_customer_id() && '' !== get_option( 'woocommerce_myaccount_view-quote_endpoint', 'view-quote' ) => wc_get_endpoint_url( 'view-quote', (string) $quote->get_id(), wc_get_page_permalink( 'myaccount' ) ),
+			0 !== $page => add_query_arg(
+				array(
+					'quote_id'  => $quote->get_id(),
+					'quote_key' => $quote->get_order_key(),
+				),
+				(string) get_permalink( $page )
+			),
+			default => '',
+		};
+	}
+
 	// endregion
 
 	// region HELPERS

@@ -109,7 +109,7 @@ final class RequestRules {
 		}
 
 		$parent = $product->is_type( 'variation' ) ? wc_get_product( $product->get_parent_id() ) : $product;
-		$can    = $parent instanceof \WC_Product && self::is_requestable( $product, $parent ) && self::is_valid_customer( $parent, $user_id ) && self::can_join_request( $product, $user_id );
+		$can    = $parent instanceof \WC_Product && self::is_requestable( $product, $parent ) && self::is_valid_customer( $parent, $user_id ) && self::can_join_request( $product, $parent, $user_id );
 
 		/**
 		 * Filters whether a customer can request a quote for a product, while the shop takes requests.
@@ -301,11 +301,12 @@ final class RequestRules {
 	 * @version 2.0.0
 	 *
 	 * @param   \WC_Product $product The product or one of its variations.
+	 * @param   \WC_Product $owner   The product itself, which v1's filter gets.
 	 * @param   int         $user_id The customer's id, or 0 for a visitor who is not logged in.
 	 *
 	 * @return  bool
 	 */
-	protected static function can_join_request( \WC_Product $product, int $user_id ): bool {
+	protected static function can_join_request( \WC_Product $product, \WC_Product $owner, int $user_id ): bool {
 		/**
 		 * Filters whether a product can join a customer's request.
 		 *
@@ -314,10 +315,10 @@ final class RequestRules {
 		 * @deprecated  2.0.0 Use quote_requests_for_woocommerce/request/can_request_product.
 		 *
 		 * @param       bool        $can     Whether it can.
-		 * @param       \WC_Product $product The product or one of its variations.
+		 * @param       \WC_Product $product The product, also where one of its variations would join.
 		 * @param       int         $user_id The customer's id, or 0 for a visitor who is not logged in.
 		 */
-		return (bool) apply_filters_deprecated( 'quote_requests_for_woocommerce/customer_request_list/can_add_product', array( self::is_sellable( $product ), $product, $user_id ), '2.0.0', 'quote_requests_for_woocommerce/request/can_request_product' );
+		return (bool) apply_filters_deprecated( 'quote_requests_for_woocommerce/customer_request_list/can_add_product', array( self::is_sellable( $product ), $owner, $user_id ), '2.0.0', 'quote_requests_for_woocommerce/request/can_request_product' );
 	}
 
 	/**

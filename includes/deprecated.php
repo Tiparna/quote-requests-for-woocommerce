@@ -9,6 +9,7 @@
  */
 
 use Automattic\WooCommerce\Utilities\OrderUtil;
+use Tiparna\QuoteRequests\Customer\QuotePage;
 use Tiparna\QuoteRequests\Quotes\Answering;
 use Tiparna\QuoteRequests\Quotes\OrderType;
 
@@ -191,7 +192,7 @@ function dws_qrwc_get_hook_tag( string $name, mixed $extra = array() ): string {
 /**
  * Returns a hook name under one of v1's components, as v1 built it.
  *
- * Its non-empty parts join with slashes, in lower case, with spaces and backslashes as underscores, under the root v1 named the component's hooks under: its id with dashes as underscores.
+ * Its non-empty parts join with slashes, in lower case, with spaces and backslashes as underscores, under the component's id with dashes as underscores, which was the root of the hooks v1 fired for a customer's answers.
  *
  * @api
  *
@@ -225,7 +226,9 @@ function dws_qrwc_get_component_hook_tag( string $component_id, string $name, mi
  */
 function dws_qrwc_is_quote( mixed $quote ): bool {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_qrwc_get_quote()' );
-	return ! is_null( tiparna_qrwc_get_quote( $quote ) );
+	$id = $quote instanceof WP_Post ? $quote->ID : $quote;
+	return $quote instanceof Tiparna_QRWC_Quote
+		|| ( is_numeric( $id ) && 0 !== did_action( 'quote_requests_for_woocommerce/boot/succeeded' ) && OrderType::NAME === OrderUtil::get_order_type( (int) $id ) );
 }
 
 /**
@@ -263,7 +266,7 @@ function dws_qrwc_get_quote_statuses( bool $include_wc = true ): array {
 	_deprecated_function( __FUNCTION__, '2.0.0' );
 	$statuses = OrderType::get_statuses();
 
-	return $include_wc ? $statuses : array_combine( array_map( OrderUtil::remove_status_prefix( ... ), array_keys( $statuses ) ), $statuses );
+	return $include_wc ? $statuses : array_combine( str_replace( 'wc-', '', array_keys( $statuses ) ), $statuses );
 }
 
 /**
@@ -281,13 +284,15 @@ function dws_qrwc_get_quote_statuses( bool $include_wc = true ): array {
  */
 function dws_qrwc_get_quote_status_name( string $status ): string {
 	_deprecated_function( __FUNCTION__, '2.0.0' );
-	$status = OrderUtil::remove_status_prefix( $status );
+	$status = str_replace( 'wc-', '', $status );
 
 	return OrderType::get_statuses()[ "wc-$status" ] ?? $status;
 }
 
 /**
  * Creates a quote and returns it, or an error when it could not be created or the arguments name a quote that exists already, which v1 changed.
+ *
+ * The quote is a request at once, where v1 told the shop and the customer of one when its status changed to quote-request. Code that creates a customer's own request passes 'checkout' as its created_via, which lists it in their account, and fires quote_requests_for_woocommerce/quote/requested once the items are on it, which sends the emails.
  *
  * @api
  *
@@ -327,14 +332,16 @@ function dws_qrwc_create_quote( array $args = array() ): Tiparna_QRWC_Quote|WP_E
  */
 function dws_qrwc_create_order_from_quote( Tiparna_QRWC_Quote $quote, array $args = array() ): WC_Order|WP_Error {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_qrwc_accept_quote()' );
-	$set_props = static function ( WC_Order $order ) use ( $args ): void {
-		$order->set_props( array_intersect_key( $args, array_flip( array( 'status', 'customer_id', 'customer_note', 'created_via' ) ) ) );
+	$set_props = static function ( WC_Order $order, Tiparna_QRWC_Quote $accepted ) use ( $quote, $args ): void {
+		if ( $accepted->get_id() === $quote->get_id() ) { // A listener can accept another quote meanwhile.
+			$order->set_props( array_intersect_key( $args, array_flip( array( 'status', 'customer_id', 'customer_note', 'created_via' ) ) ) );
+		}
 	};
-	add_action( 'quote_requests_for_woocommerce/order_from_quote/before_save', $set_props );
+	add_action( 'quote_requests_for_woocommerce/order_from_quote/before_save', $set_props, PHP_INT_MIN, 2 );
 	try {
-		return Answering::answer_as_v1( $quote, tiparna_qrwc_accept_quote( ... ), true, null );
+		return Answering::answer_as_v1( $quote, OrderType::STATUS_WAITING, tiparna_qrwc_accept_quote( ... ), true, null );
 	} finally {
-		remove_action( 'quote_requests_for_woocommerce/order_from_quote/before_save', $set_props );
+		remove_action( 'quote_requests_for_woocommerce/order_from_quote/before_save', $set_props, PHP_INT_MIN );
 	}
 }
 
@@ -355,7 +362,7 @@ function dws_qrwc_create_order_from_quote( Tiparna_QRWC_Quote $quote, array $arg
  */
 function dws_qrwc_accept_quote( Tiparna_QRWC_Quote $quote, bool $customer_action = true, ?string $note = null ): WC_Order|WP_Error {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_qrwc_accept_quote()' );
-	return Answering::answer_as_v1( $quote, tiparna_qrwc_accept_quote( ... ), $customer_action, $note );
+	return Answering::answer_as_v1( $quote, OrderType::STATUS_WAITING, tiparna_qrwc_accept_quote( ... ), $customer_action, $note );
 }
 
 /**
@@ -375,7 +382,7 @@ function dws_qrwc_accept_quote( Tiparna_QRWC_Quote $quote, bool $customer_action
  */
 function dws_qrwc_reject_quote( Tiparna_QRWC_Quote $quote, bool $customer_action = true, ?string $note = null ): true|WP_Error {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_qrwc_reject_quote()' );
-	return Answering::answer_as_v1( $quote, tiparna_qrwc_reject_quote( ... ), $customer_action, $note );
+	return Answering::answer_as_v1( $quote, OrderType::STATUS_WAITING, tiparna_qrwc_reject_quote( ... ), $customer_action, $note );
 }
 
 /**
@@ -395,11 +402,7 @@ function dws_qrwc_reject_quote( Tiparna_QRWC_Quote $quote, bool $customer_action
  */
 function dws_qrwc_cancel_quote( Tiparna_QRWC_Quote $quote, bool $customer_action = true, ?string $note = null ): true|WP_Error {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'tiparna_qrwc_cancel_quote()' );
-	if ( $quote->has_offer() ) {
-		return new WP_Error( 'dws_invalid_status', __( 'This quote cannot be cancelled.', 'quote-requests-for-woocommerce' ) );
-	}
-
-	return Answering::answer_as_v1( $quote, tiparna_qrwc_cancel_quote( ... ), $customer_action, $note );
+	return Answering::answer_as_v1( $quote, OrderType::STATUS_REQUEST, tiparna_qrwc_cancel_quote( ... ), $customer_action, $note );
 }
 
 /**
@@ -417,5 +420,5 @@ function dws_qrwc_cancel_quote( Tiparna_QRWC_Quote $quote, bool $customer_action
  */
 function dws_qrwc_get_recommended_quote_tracking_url( Tiparna_QRWC_Quote $quote ): string {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'Tiparna_QRWC_Quote::get_view_order_url()' );
-	return $quote->get_view_order_url();
+	return QuotePage::get_url( $quote ); // Without the filters of the quote's own method, since v1's listeners there call this function.
 }

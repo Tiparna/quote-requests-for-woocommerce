@@ -58,6 +58,7 @@ final class Options {
 			'tiparna_qrwc_linked_orders_link_quotes' => array( 'default' => 'no' ),
 			'tiparna_qrwc_linked_orders_quotes_as_children' => array( 'default' => 'no' ),
 			'tiparna_qrwc_require_decline_reason'    => array( 'default' => 'no' ),
+			'tiparna_qrwc_pdf_phone'                 => array( 'default' => 'yes' ),
 			self::DELETE_DATA                        => array( 'default' => 'no' ),
 		),
 		'int'    => array(
@@ -82,8 +83,10 @@ final class Options {
 			),
 		),
 		'text'   => array(
-			'tiparna_qrwc_pdf_logo'   => array( 'default' => '' ),
-			'tiparna_qrwc_pdf_footer' => array( 'default' => '' ),
+			'tiparna_qrwc_pdf_shop_name'    => array( 'default' => '' ),
+			'tiparna_qrwc_pdf_shop_address' => array( 'default' => '' ),
+			'tiparna_qrwc_pdf_logo'         => array( 'default' => '' ),
+			'tiparna_qrwc_pdf_footer'       => array( 'default' => '' ),
 		),
 		'list'   => array(
 			'tiparna_qrwc_requests_roles' => array( 'default' => array() ),

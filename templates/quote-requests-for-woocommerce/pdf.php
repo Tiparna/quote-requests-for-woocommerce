@@ -9,16 +9,19 @@
  *
  * @package Tiparna\QuoteRequests
  *
- * @var     Tiparna_QRWC_Quote $quote  The quote.
- * @var     string             $logo   The shop's logo as a data: address, or an empty string.
- * @var     string             $footer The shop's text for the bottom of each page.
+ * @var     Tiparna_QRWC_Quote $quote        The quote.
+ * @var     string             $shop_name    The shop's own name for its quotes, or an empty string.
+ * @var     string             $shop_address The shop's own address for its quotes as text with line breaks, or an empty string.
+ * @var     string             $logo         The shop's logo as a data: address, or an empty string.
+ * @var     bool               $has_phone    Whether the shop prints the customer's phone numbers.
+ * @var     string             $footer       The shop's text for the bottom of each page.
  */
 
 use Tiparna\QuoteRequests\Options;
 
 defined( 'ABSPATH' ) || exit;
 
-$tiparna_qrwc_shop      = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+$tiparna_qrwc_shop      = '' === $shop_name ? wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) : $shop_name;
 $tiparna_qrwc_validity  = Options::get_end_date_message( $quote );
 $tiparna_qrwc_shipping  = ! wc_ship_to_billing_address_only() && $quote->needs_shipping_address() ? $quote->get_formatted_shipping_address() : '';
 $tiparna_qrwc_countries = WC()->countries;
@@ -66,7 +69,7 @@ $tiparna_qrwc_meta_tags = array_fill_keys( array( 'ul', 'li', 'p', 'strong', 'br
 			<td class="shop">
 				<strong><?php echo esc_html( $tiparna_qrwc_shop ); ?></strong><br />
 				<?php
-				echo wp_kses_post(
+				echo '' !== $shop_address ? nl2br( esc_html( $shop_address ), false ) : wp_kses_post(
 					$tiparna_qrwc_countries->get_formatted_address(
 						array(
 							'address_1' => $tiparna_qrwc_countries->get_base_address(),
@@ -93,11 +96,17 @@ $tiparna_qrwc_meta_tags = array_fill_keys( array( 'ul', 'li', 'p', 'strong', 'br
 			<td>
 				<h2><?php esc_html_e( 'Billing address', 'quote-requests-for-woocommerce' ); ?></h2>
 				<?php echo wp_kses_post( $quote->get_formatted_billing_address( esc_html( $quote->get_billing_email() ) ) ); ?>
+				<?php if ( $has_phone && '' !== $quote->get_billing_phone() ) : ?>
+					<br /><?php echo esc_html( $quote->get_billing_phone() ); ?>
+				<?php endif; ?>
 			</td>
 			<td>
 				<?php if ( '' !== $tiparna_qrwc_shipping ) : ?>
 					<h2><?php esc_html_e( 'Shipping address', 'quote-requests-for-woocommerce' ); ?></h2>
 					<?php echo wp_kses_post( $tiparna_qrwc_shipping ); ?>
+					<?php if ( $has_phone && '' !== $quote->get_shipping_phone() ) : ?>
+						<br /><?php echo esc_html( $quote->get_shipping_phone() ); ?>
+					<?php endif; ?>
 				<?php endif; ?>
 			</td>
 		</tr>

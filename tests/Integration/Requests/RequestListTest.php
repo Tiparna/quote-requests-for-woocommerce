@@ -69,8 +69,8 @@ final class RequestListTest extends TestCase {
 
 	// As when the customer logs out, or their session has ended.
 	protected function end_visit(): void {
-		WC()->session->destroy_session();
 		wp_set_current_user( 0 );
+		WC()->session->destroy_session();
 	}
 
 	// The first page after a login, on which WooCommerce moves the visitor's session to the account.
@@ -273,6 +273,7 @@ final class RequestListTest extends TestCase {
 
 		$list->open()->remove_cart_item( $key );
 		$list->close();
+		self::assertFalse( get_user_option( 'tiparna_qrwc_saved_request' ) );
 		$this->end_visit();
 		wp_set_current_user( $grace );
 		self::assertSame( array(), $this->read() );
@@ -314,10 +315,23 @@ final class RequestListTest extends TestCase {
 		self::assertSame( array( $kept => 12, $shared => 2, $new => 3 ), $this->read() ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- The quantities.
 	}
 
+	// WordPress reads the account before RequestLock has the second press of a double click wait for the first, which sends the request.
+	public function test_a_request_sent_meanwhile_does_not_come_back_from_the_account(): void {
+		global $wpdb;
+		$grace = $this->create_user( 'grace', 'customer' );
+		wp_set_current_user( $grace );
+		$this->add_to_request( $this->create_product( 5 ) );
+		get_user_meta( $grace );
+		WC()->session->set( RequestList::SESSION_KEY, null );
+		$wpdb->delete( $wpdb->usermeta, array( 'meta_key' => $wpdb->get_blog_prefix() . 'tiparna_qrwc_saved_request' ) ); // phpcs:ignore WordPress.DB -- As another request does it.
+
+		self::assertSame( array(), $this->read() );
+	}
+
 	public function test_a_site_that_keeps_no_carts_keeps_no_requests(): void {
 		$grace = $this->create_user( 'grace', 'customer' );
 		wp_set_current_user( $grace );
-		$key = $this->add_to_request( $this->create_product( 5 ) );
+		$this->add_to_request( $this->create_product( 5 ) );
 		add_filter( 'woocommerce_persistent_cart_enabled', '__return_false' );
 		$this->end_visit();
 		wp_set_current_user( $grace );
@@ -327,7 +341,7 @@ final class RequestListTest extends TestCase {
 		$this->end_visit();
 		remove_filter( 'woocommerce_persistent_cart_enabled', '__return_false' );
 		wp_set_current_user( $grace );
-		self::assertSame( array( $key => 1 ), $this->read() );
+		self::assertSame( array(), $this->read() );
 	}
 
 	// A part looks for the product it belongs to.

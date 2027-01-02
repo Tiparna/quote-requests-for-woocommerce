@@ -157,6 +157,24 @@ final class Settings implements ComponentInterface, SettingsTabDefinitionInterfa
 			),
 			Options::prepare_field(
 				array(
+					'type'  => 'text',
+					'id'    => 'tiparna_qrwc_pdf_shop_name',
+					'title' => __( 'Shop name', 'quote-requests-for-woocommerce' ),
+					'desc'  => __( 'Leave it empty to use the website\'s title.', 'quote-requests-for-woocommerce' ),
+					'css'   => 'min-width: 400px;',
+				)
+			),
+			Options::prepare_field(
+				array(
+					'type'  => 'textarea',
+					'id'    => 'tiparna_qrwc_pdf_shop_address',
+					'title' => __( 'Shop address', 'quote-requests-for-woocommerce' ),
+					'desc'  => __( 'Leave it empty to use the store address from WooCommerce\'s general settings.', 'quote-requests-for-woocommerce' ),
+					'css'   => 'min-width: 400px; height: 75px;',
+				)
+			),
+			Options::prepare_field(
+				array(
 					'type'        => 'url',
 					'id'          => 'tiparna_qrwc_pdf_logo',
 					'title'       => __( 'Logo', 'quote-requests-for-woocommerce' ),
@@ -172,6 +190,14 @@ final class Settings implements ComponentInterface, SettingsTabDefinitionInterfa
 					'title' => __( 'Footer', 'quote-requests-for-woocommerce' ),
 					'desc'  => __( 'Printed at the bottom of each page, such as the company\'s details.', 'quote-requests-for-woocommerce' ),
 					'css'   => 'min-width: 400px; height: 75px;',
+				)
+			),
+			Options::prepare_field(
+				array(
+					'type'  => 'checkbox',
+					'id'    => 'tiparna_qrwc_pdf_phone',
+					'title' => __( 'Phone number', 'quote-requests-for-woocommerce' ),
+					'desc'  => __( 'Print the customer\'s phone number with their address', 'quote-requests-for-woocommerce' ),
 				)
 			),
 			Options::prepare_field(

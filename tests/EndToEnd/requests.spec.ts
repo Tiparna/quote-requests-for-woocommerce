@@ -82,6 +82,15 @@ test.describe( 'Requests', () => {
 		) as Shop;
 	} );
 
+	const requestShirt = async ( page: Page ): Promise< void > => {
+		await page.goto( shop.shirt.url );
+		await page.getByLabel( 'Size' ).selectOption( 'Large' );
+		await page
+			.getByRole( 'button', { name: REQUEST_BUTTON, exact: true } )
+			.click();
+		await expect( page.getByText( ON_REQUEST ) ).toBeVisible();
+	};
+
 	const requestTable = async ( page: Page ): Promise< void > => {
 		await page.goto( shop.table.url );
 		await page
@@ -98,6 +107,20 @@ test.describe( 'Requests', () => {
 		await page.getByLabel( 'First name' ).fill( 'Grace' );
 		await page.getByLabel( 'Last name' ).fill( 'Hopper' );
 		await page.getByLabel( 'Email address' ).fill( email );
+	};
+
+	// On the page for requests.
+	const logIn = async ( page: Page ): Promise< void > => {
+		await page.getByText( 'Do you have an account? Log in' ).click();
+		await page
+			.getByLabel( 'Username or email' )
+			.fill( 'qrwc-e2e-requester' );
+		await page
+			.getByLabel( 'Password', { exact: false } )
+			.first()
+			.fill( 'password' );
+		await page.getByRole( 'button', { name: 'Login' } ).click();
+		await expect( page ).toHaveURL( shop.page );
 	};
 
 	// All rows share the table, and come from one address, which can send one request in ten seconds.
@@ -143,12 +166,7 @@ test.describe( 'Requests', () => {
 			.poll( () => getCart( page ) )
 			.toEqual( [ '1 × E2E table' ] );
 
-		await page.goto( shop.shirt.url );
-		await page.getByLabel( 'Size' ).selectOption( 'Large' );
-		await page
-			.getByRole( 'button', { name: REQUEST_BUTTON, exact: true } )
-			.click();
-		await expect( page.getByText( ON_REQUEST ) ).toBeVisible();
+		await requestShirt( page );
 
 		await page.goto( '/shop/' );
 		await page
@@ -386,24 +404,20 @@ test.describe( 'Requests', () => {
 		await page.context().close();
 	} );
 
-	test( 'an account logs in on the page, keeps its products and finds the request among its quotes', async ( {
+	test( 'an account logs in on the page, keeps its products from every device and finds the request among its quotes', async ( {
 		browser,
 		baseURL,
 	} ) => {
+		const laptop = await visit( browser, baseURL );
+		await requestShirt( laptop );
+		await laptop.goto( shop.page );
+		await logIn( laptop );
+		await laptop.context().close();
+
 		const page = await visit( browser, baseURL );
-
 		await requestTable( page );
-		await page.getByText( 'Do you have an account? Log in' ).click();
-		await page
-			.getByLabel( 'Username or email' )
-			.fill( 'qrwc-e2e-requester' );
-		await page
-			.getByLabel( 'Password', { exact: false } )
-			.first()
-			.fill( 'password' );
-		await page.getByRole( 'button', { name: 'Login' } ).click();
-
-		await expect( page ).toHaveURL( shop.page );
+		await logIn( page );
+		await expect( page.locator( QUOTE ) ).toContainText( 'E2E shirt' );
 		await expect( page.locator( QUOTE ) ).toContainText( 'E2E table' );
 		await expect( page.getByLabel( 'Email address' ) ).toHaveValue(
 			'qrwc-e2e-requester@example.org'
@@ -419,7 +433,7 @@ test.describe( 'Requests', () => {
 			'Request'
 		);
 		expect( getRequests( 'qrwc-e2e-requester@example.org' ) ).toEqual( [
-			[ '1 × E2E table', '' ],
+			[ '1 × E2E shirt - Large', '1 × E2E table', '' ],
 		] );
 		await page.context().close();
 	} );

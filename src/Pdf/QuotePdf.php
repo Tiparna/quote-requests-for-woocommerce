@@ -61,9 +61,12 @@ final class QuotePdf {
 			$html = wc_get_template_html(
 				'quote-requests-for-woocommerce/pdf.php',
 				array(
-					'quote'  => $quote,
-					'logo'   => self::get_logo(),
-					'footer' => Options::get_text( 'tiparna_qrwc_pdf_footer' ),
+					'quote'        => $quote,
+					'shop_name'    => Options::get_text( 'tiparna_qrwc_pdf_shop_name' ),
+					'shop_address' => Options::get_text( 'tiparna_qrwc_pdf_shop_address' ),
+					'logo'         => self::get_logo(),
+					'has_phone'    => Options::get_bool( 'tiparna_qrwc_pdf_phone' ),
+					'footer'       => Options::get_text( 'tiparna_qrwc_pdf_footer' ),
 				),
 				'',
 				plugin_dir_path( TIPARNA_QRWC_FILE ) . 'templates/'

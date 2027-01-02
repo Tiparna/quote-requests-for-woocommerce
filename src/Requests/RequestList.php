@@ -4,16 +4,17 @@ namespace Tiparna\QuoteRequests\Requests;
 
 use Tiparna\QuoteRequests\Options;
 use Tiparna\QuoteRequests\Safeguards;
+use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\ComponentInterface;
 
 \defined( 'ABSPATH' ) || exit;
 
 /**
- * Keeps the requested products in WooCommerce's session, and puts them in the place of the customer's own cart while something works on them.
+ * Keeps the requested products in WooCommerce's session, for a logged-in customer also with their account, as WooCommerce keeps their cart, and puts them in the place of the customer's own cart while something works on them.
  *
  * @since   2.0.0
  * @version 2.0.0
  */
-final class RequestList {
+final class RequestList implements ComponentInterface {
 	// region FIELDS AND CONSTANTS
 
 	/**
@@ -25,6 +26,16 @@ final class RequestList {
 	 * @var     string
 	 */
 	public const string SESSION_KEY = 'tiparna_qrwc_request';
+
+	/**
+	 * The user option that holds the products of a logged-in customer, one for each site, from which a new session takes them.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     string
+	 */
+	public const string SAVED_KEY = 'tiparna_qrwc_saved_request';
 
 	/**
 	 * The session's key for the address of the quote that the customer's last request became, with the fingerprint of its products, until they request something else. The address keeps the quote's key as it was then, so sending again never tells the key of a quote whose email address the shop has changed since.
@@ -62,6 +73,21 @@ final class RequestList {
 	 * @var     \WC_Cart|null
 	 */
 	protected ?\WC_Cart $own_cart = null;
+
+	// endregion
+
+	// region INHERITED METHODS
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 */
+	#[\Override]
+	public function register_hooks(): void {
+		add_action( 'woocommerce_guest_session_to_user_id', array( $this, 'add_visitors_request' ), 10, 0 );
+	}
 
 	// endregion
 
@@ -111,10 +137,9 @@ final class RequestList {
 			return;
 		}
 
-		$items  = (array) WC()->cart->get_cart_for_session();
-		$stored = (array) WC()->session->get( self::SESSION_KEY, array() );
-		if ( \array_column( $items, 'quantity', 'key' ) !== \array_column( $stored, 'quantity', 'key' ) ) {
-			WC()->session->set( self::SESSION_KEY, array() === $items ? null : $items );
+		$items = (array) WC()->cart->get_cart_for_session();
+		if ( \array_column( $items, 'quantity', 'key' ) !== \array_column( self::get_stored(), 'quantity', 'key' ) ) {
+			self::store( $items );
 			WC()->session->set( self::SENT_KEY, null );
 		}
 
@@ -133,10 +158,89 @@ final class RequestList {
 
 	// endregion
 
+	// region HOOKS
+
+	/**
+	 * Adds what a visitor requested before they logged in to what their account has kept, once WooCommerce has moved their session to the account.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  void
+	 */
+	public function add_visitors_request(): void {
+		$items = WC()->session->get( self::SESSION_KEY );
+		if ( \is_array( $items ) ) {
+			self::store( \array_replace( self::get_saved(), $items ) );
+		}
+	}
+
+	// endregion
+
 	// region HELPERS
 
 	/**
-	 * Fills the cart from the session, as WooCommerce fills the customer's own, and tells the customer which products they can no longer request.
+	 * Returns the stored products by their keys: the session's, or those the customer's account has kept where the session has none.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  array<array<mixed>>
+	 */
+	protected static function get_stored(): array {
+		return \array_filter( (array) ( WC()->session->get( self::SESSION_KEY ) ?? self::get_saved() ), 'is_array' );
+	}
+
+	/**
+	 * Returns the products the customer's account has kept, by their keys.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  array<array<mixed>>
+	 */
+	protected static function get_saved(): array {
+		if ( ! self::saves_with_account() ) {
+			return array();
+		}
+
+		wp_cache_delete( get_current_user_id(), 'user_meta' ); // WordPress has read it before RequestLock waited for the customer's other request, which can have sent these products.
+		return \array_filter( (array) get_user_option( self::SAVED_KEY ), 'is_array' );
+	}
+
+	/**
+	 * Stores the products in the session and with the customer's account, or forgets them in both where there are none.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   array<mixed> $items The products by their keys.
+	 *
+	 * @return  void
+	 */
+	protected static function store( array $items ): void {
+		WC()->session->set( self::SESSION_KEY, array() === $items ? null : $items );
+		if ( array() === $items || ! self::saves_with_account() ) {
+			delete_user_option( get_current_user_id(), self::SAVED_KEY );
+		} else {
+			update_user_option( get_current_user_id(), self::SAVED_KEY, wp_slash( $items ) );
+		}
+	}
+
+	/**
+	 * Returns whether accounts keep the products, which they do unless the site has WooCommerce keep no carts there either.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @return  bool
+	 */
+	protected static function saves_with_account(): bool {
+		return (bool) apply_filters( 'woocommerce_persistent_cart_enabled', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
+	}
+
+	/**
+	 * Fills the cart with the stored products, as WooCommerce fills the customer's own, and tells the customer which products they can no longer request.
 	 *
 	 * @since   2.0.0
 	 * @version 2.0.0
@@ -147,7 +251,7 @@ final class RequestList {
 	 */
 	protected function load( RequestCart $cart ): void {
 		$items = array();
-		foreach ( \array_filter( (array) WC()->session->get( self::SESSION_KEY, array() ), 'is_array' ) as $key => $values ) {
+		foreach ( self::get_stored() as $key => $values ) {
 			$product = wc_get_product( 0 === $values['variation_id'] ? $values['product_id'] : $values['variation_id'] );
 			if ( ! $product instanceof \WC_Product ) {
 				wc_add_notice( __( 'A product has been removed from your quote request because it no longer exists.', 'quote-requests-for-woocommerce' ), 'notice' );

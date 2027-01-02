@@ -1,0 +1,4 @@
+Significance: major
+Type: added
+
+A logged-in customer finds the products on their request again once their session has ended and on other devices, and what they requested before they logged in joins them, unless the site switches off WooCommerce's saved carts.

@@ -78,6 +78,7 @@ final class Plugin {
 		Customer\CustomerAnswers::class,
 		Customer\LinkSending::class,
 		Requests\RequestLock::class,
+		Requests\RequestList::class,
 		Requests\RequestButton::class,
 		Requests\SellingRules::class,
 		Requests\ProductForm::class,
@@ -99,7 +100,7 @@ final class Plugin {
 	 * @since   2.0.0
 	 * @version 2.0.0
 	 *
-	 * @var     array{option_prefixes: list<non-empty-string>, options: list<non-empty-string>, meta: array<string, list<non-empty-string>>, meta_prefixes: array<string, list<non-empty-string>>, user_meta_global: list<non-empty-string>, scheduled_hooks: list<non-empty-string>}
+	 * @var     array{option_prefixes: list<non-empty-string>, options: list<non-empty-string>, meta: array<string, list<non-empty-string>>, meta_prefixes: array<string, list<non-empty-string>>, user_meta_site: list<non-empty-string>, user_meta_global: list<non-empty-string>, scheduled_hooks: list<non-empty-string>}
 	 */
 	public const array FOOTPRINT = array(
 		'option_prefixes'  => array( self::PREFIX . '_', '_transient_' . self::PREFIX . '_', '_transient_timeout_' . self::PREFIX . '_', 'woocommerce_' . self::PREFIX . '_', 'dws-qrwc_' ),
@@ -119,6 +120,7 @@ final class Plugin {
 		),
 		'meta'             => array( 'post' => array( '_tiparna_qrwc_requestable', '_tiparna_qrwc_request_customers', '_tiparna_qrwc_request_roles', '_tiparna_qrwc_request_button_text', '_tiparna_qrwc_disable_purchase', '_tiparna_qrwc_hide_price', '_tiparna_qrwc_allow_out_of_stock' ) ), // By name, since quotes can store meta under the prefix and stay.
 		'meta_prefixes'    => array( 'post' => array( '_dws-qrwc_' ) ),
+		'user_meta_site'   => array( Requests\RequestList::SAVED_KEY ),
 		'user_meta_global' => array( '_quote_requests_for_woocommerce_admin_notices' ),
 		'scheduled_hooks'  => array( Quotes\EndDates::HOOK ),
 	);

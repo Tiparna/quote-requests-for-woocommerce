@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+The quote_requests_for_woocommerce/create_order_from_quote_args filter changes the order's status, customer_id, customer_note and created_via alone, and gets them again as its third and fourth argument.

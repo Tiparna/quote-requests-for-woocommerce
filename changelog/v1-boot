@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+The deprecated dws_qrwc_initialization_failure action passes the Throwable that failed the boot, the plugin boots on plugins_loaded at priority 15, where v1 booted at 10, and dws_qrwc_name() and DWS_QRWC_NAME hold the plugin's name without "Deep Web Solutions:" before it.

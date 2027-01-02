@@ -1,4 +1,4 @@
 Significance: major
 Type: removed
 
-DWS_Quote's get_formatted_date(), get_timestamp(), get_date_to_display(), set_date() and get_cancel_order_url_raw(); use get_date(), which returns a WC_DateTime.
+DWS_Quote's get_formatted_date(), get_timestamp(), get_date_to_display() and set_date(), for which get_date() returns a WC_DateTime, its get_cancel_order_url() and get_cancel_order_url_raw(), which are WooCommerce's own again and cancel no quote, and the quote/get_accept_url, quote/get_reject_url, quote/get_cancel_url and quote/get_date_to_display filters.

@@ -1,4 +1,4 @@
 Significance: major
 Type: removed
 
-v1's functions about requests, such as dws_qrwc_get_request_list(), dws_qrwc_wc_cart_has_quote_request_items(), dws_qrwc_is_valid_request_product() and dws_qrwc_is_valid_request_customer(), since a request no longer lies in the cart; use tiparna_qrwc_can_request_product() and tiparna_qrwc_is_request_cart().
+v1's functions about requests, such as dws_qrwc_get_request_list(), dws_qrwc_wc_cart_has_quote_request_items(), dws_qrwc_is_valid_request_product() and dws_qrwc_is_valid_request_customer(), and the filters customer_request/supported_product_types and customer_request/is_supported_product, which decided whose products could be requested by their type; use tiparna_qrwc_can_request_product(), tiparna_qrwc_is_request_cart() and the quote_requests_for_woocommerce/request/can_request_product filter.

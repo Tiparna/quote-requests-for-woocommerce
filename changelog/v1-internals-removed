@@ -1,4 +1,4 @@
 Significance: major
 Type: removed
 
-dws_qrwc_di_container(), dws_qrwc_instance(), dws_qrwc_component(), dws_qrwc_instance_initialize(), dws_qrwc_temp_dir_path(), dws_qrwc_get_cache_value(), dws_qrwc_set_cache_value(), dws_qrwc_delete_cache_value(), dws_qrwc_plugin_activate(), dws_qrwc_plugin_uninstall() and the DeepWebSolutions classes, which were v1's own machinery.
+dws_qrwc_di_container(), dws_qrwc_instance(), dws_qrwc_component(), dws_qrwc_instance_initialize(), dws_qrwc_temp_dir_path(), dws_qrwc_get_cache_value(), dws_qrwc_set_cache_value(), dws_qrwc_delete_cache_value(), dws_qrwc_plugin_activate(), dws_qrwc_plugin_uninstall(), dws_qrwc_get_active_theme(), dws_qrwc_date_input(), dws_qrwc_date_to_time(), the functions whose names start with dws_qrwc_wc_ or dws_wp_framework_, the DWS_QRWC_TEMP_DIR_PATH constant, the is_quote and get_quote filters and the DeepWebSolutions classes, which were v1's own machinery.

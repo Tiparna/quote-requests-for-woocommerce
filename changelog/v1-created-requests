@@ -1,0 +1,4 @@
+Significance: major
+Type: changed
+
+dws_qrwc_create_quote() makes a request at once, so setting its status to quote-request no longer sends the emails; once the items are on it, fire quote_requests_for_woocommerce/quote/requested, which does, and for a customer's own request pass checkout as created_via, which lists it in their account.

@@ -1,4 +1,4 @@
 Significance: major
 Type: deprecated
 
-v1's hooks for the order made from a quote, for the customer's answers, for the account's list of quotes, for looking up a quote, for who can request which product, for whether a quote can be edited and where its customer sees it, and for the boot, each of which still fires until 3.0.0, with a notice that names the replacement, and before it where that is one of the plugin's hooks.
+dws_qrwc_initialized, dws_qrwc_initialization_failure and, under quote_requests_for_woocommerce/, create_order_from_quote_args, created_order_from_quote, quote/actions/can_accept, quote/actions/can_reject, quote/actions/can_cancel, quote/is_editable, quote/get_view_url, quote_tracking_shortcode/quote_id, account_actions/accepted_quote, account_actions/rejected_quote, account_actions/cancelled_quote, account/quotes_list/columns, account/quotes_list/columns/{column}, account/quotes_list/actions, customer_request/is_valid_product, customer_request/is_valid_customer and customer_request_list/can_add_product, each of which still fires until 3.0.0, with a notice that names the replacement.

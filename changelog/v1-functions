@@ -1,4 +1,4 @@
 Significance: major
 Type: deprecated
 
-v1's functions for the plugin's header, its hooks' names, and for reading, creating, accepting, rejecting and cancelling quotes, and the DWS_QRWC_NAME, DWS_QRWC_VERSION, DWS_QRWC_PATH, DWS_QRWC_MIN_PHP and DWS_QRWC_MIN_WP constants, each of which still works until 3.0.0, with a notice that names its replacement where it has one.
+dws_qrwc_name(), dws_qrwc_version(), dws_qrwc_path(), dws_qrwc_min_php(), dws_qrwc_min_wp(), dws_qrwc_get_hook_tag(), dws_qrwc_get_component_hook_tag(), dws_qrwc_is_quote(), dws_qrwc_get_quote(), dws_qrwc_get_quote_statuses(), dws_qrwc_get_quote_status_name(), dws_qrwc_create_quote(), dws_qrwc_create_order_from_quote(), dws_qrwc_accept_quote(), dws_qrwc_reject_quote(), dws_qrwc_cancel_quote(), dws_qrwc_get_recommended_quote_tracking_url() and the DWS_QRWC_NAME, DWS_QRWC_VERSION, DWS_QRWC_PATH, DWS_QRWC_MIN_PHP and DWS_QRWC_MIN_WP constants, each of which still works until 3.0.0, the functions with a notice that names the replacement where there is one.

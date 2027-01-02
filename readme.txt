@@ -88,7 +88,7 @@ Yes. Open your page for quotes in the editor. If it still holds version 1's shor
 
 The items, conditions and buttons are locked against removal, because customers agree to what they read there. To remove one or to put it into a column, unlock it first in the block's menu.
 
-Copies of version 1's templates in your theme are no longer used. After the update, a notice in the admin area names them, and the pages that hold the shortcode, which works until version 3.
+Copies of version 1's templates in your theme are no longer used. After the update, a notice in the admin area names them, and another one the first five pages that hold the shortcode, which works until version 3.
 
 = Can I change the emails and the PDF? =
 

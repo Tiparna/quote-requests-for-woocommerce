@@ -335,6 +335,14 @@ final class MigrationsTest extends TestCase {
 			);
 		}
 
+		$pages['post'] = wp_insert_post( // v1 took a page alone as its page for quotes.
+			array(
+				'post_title'   => 'How we use shortcodes',
+				'post_status'  => 'publish',
+				'post_content' => '[[dws_qrwc_quote_tracking]]',
+			)
+		);
+
 		try {
 			delete_option( 'quote_requests_for_woocommerce_version' );
 			$tell();

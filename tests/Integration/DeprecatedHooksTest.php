@@ -103,6 +103,11 @@ final class DeprecatedHooksTest extends TestCase {
 		self::assertSame( array( true, $quote->get_id(), true ), array( $seen[0], $seen[1]->get_id(), $seen[2] ) );
 		self::assertSame( array( array( $hook, self::ROOT . '/quote/can_change_status' ) ), $this->deprecated );
 
+		wp_set_current_user( 1 );
+		$send( $quote->get_id() );
+		self::assertFalse( $seen[2] ); // A rule for customers, such as a limit on the amount, left staff alone.
+		wp_set_current_user( 0 );
+
 		$this->unhook();
 		$this->hook( $hook, '__return_true' );
 		self::assertWPError( $send( $this->create_quote( 'cancel' === $answer ? 'quote-accepted' : 'quote-request' )->get_id() ), 'tiparna_qrwc_answer_refused' );
@@ -129,12 +134,13 @@ final class DeprecatedHooksTest extends TestCase {
 				$created = \array_map( static fn ( \WC_Order $order ): int => $order->get_id(), $orders );
 			}
 		);
+		$this->hook( 'woocommerce_order_get_customer_note', static fn ( string $note ): string => "$note Delivery in 3 days." ); // For display, so it must not be stored.
 		$quote = $this->create_offer();
 
 		$order = tiparna_qrwc_accept_quote( $quote->get_id() );
 
 		self::assertInstanceOf( \WC_Order::class, $order );
-		self::assertSame( array( 'on-hold', 'Checked first.', 'quote', '333.33' ), array( $order->get_status(), $order->get_customer_note(), $order->get_created_via(), $order->get_total() ) );
+		self::assertSame( array( 'on-hold', 'Checked first.', 'quote', '333.33' ), array( $order->get_status(), $order->get_customer_note( 'edit' ), $order->get_created_via(), $order->get_total() ) );
 		$defaults = array(
 			'status'        => 'pending',
 			'customer_id'   => 0,
@@ -165,10 +171,12 @@ final class DeprecatedHooksTest extends TestCase {
 		$quote->set_created_via( 'checkout' );
 		$quote->save();
 
-		$url = $this->send( $this->get_answer( $this->visit_with_key( $quote ), $answer ) );
+		$form = $this->get_answer( $this->visit_with_key( $quote ), $answer );
+		$url  = $this->send( $form );
 
 		self::assertNotNull( $url );
-		self::assertCount( 1, $fired );
+		self::assertSame( $url, $this->send( $form ) );
+		self::assertCount( 1, $fired ); // A second press leads on too, but is no second answer.
 		self::assertSame( array( $quote->get_id(), "quote-$past" ), array( $fired[0][0]->get_id(), $fired[0][0]->get_status() ) );
 		self::assertSame( 'accept' === $answer ? array( $url ) : array(), \array_slice( $fired[0], 1 ) );
 		self::assertSame( array( $hook ), \array_column( $this->deprecated, 0 ) );
@@ -248,6 +256,25 @@ final class DeprecatedHooksTest extends TestCase {
 		self::assertTrue( tiparna_qrwc_can_request_product( $product, 1 ) );
 	}
 
+	// v1 asked about the product, which has the categories and the id that a shop's code looks for.
+	#[DataProvider( 'request_rules' )]
+	public function test_a_v1_filter_gets_the_product_of_a_variation( string $leaf, callable $expected ): void {
+		$product   = $this->create_variable_product();
+		$variation = wc_get_product( $product->get_children()[0] );
+		self::assertInstanceOf( \WC_Product_Variation::class, $variation );
+		$seen = array();
+		$this->hook(
+			self::ROOT . "/$leaf",
+			static function ( mixed ...$args ) use ( &$seen ): bool {
+				$seen = \array_map( static fn ( mixed $arg ): mixed => $arg instanceof \WC_Product ? $arg->get_id() : $arg, $args );
+				return true;
+			}
+		);
+
+		self::assertTrue( tiparna_qrwc_can_request_product( $variation, 1 ) );
+		self::assertSame( $expected( $product->get_id(), 1 ), $seen );
+	}
+
 	public function test_v1_filters_allow_a_product_and_a_customer_the_settings_leave_out(): void {
 		update_option( 'tiparna_qrwc_requests_products', 'groups' );
 		update_option( 'tiparna_qrwc_requests_customers', 'logged_in' );
@@ -269,6 +296,23 @@ final class DeprecatedHooksTest extends TestCase {
 		self::assertFalse( $quote->is_editable() );
 		self::assertSame( "https://example.org/{$quote->get_id()}?wc", $quote->get_view_order_url() );
 		self::assertSame( array( array( self::ROOT . '/quote/is_editable', 'wc_order_is_editable' ), array( self::ROOT . '/quote/get_view_url', 'woocommerce_get_view_order_url' ) ), $this->deprecated );
+	}
+
+	// v1's own address led to the account, which a guest has none of, so shops sent them to the one it recommended.
+	public function test_the_v1_filter_of_a_quotes_address_can_return_the_recommended_one(): void {
+		$quote = $this->create_offer();
+		$url   = $quote->get_view_order_url();
+		$calls = 0;
+		$this->hook(
+			self::ROOT . '/quote/get_view_url',
+			static function ( string $address, \Tiparna_QRWC_Quote $quote ) use ( &$calls ): string {
+				self::assertLessThan( 4, ++$calls );
+				return dws_qrwc_get_recommended_quote_tracking_url( $quote );
+			}
+		);
+
+		self::assertSame( $url, $quote->get_view_order_url() );
+		self::assertSame( 1, $calls );
 	}
 
 	protected static function assertWPError( mixed $result, string $code, ?string $message = null ): void { // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- Named as PHPUnit's own assertions.

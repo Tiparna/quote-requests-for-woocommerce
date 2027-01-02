@@ -30,6 +30,7 @@ final class DeprecatedApiTest extends TestCase {
 		self::assertSame( TIPARNA_QRWC_FILE, dws_qrwc_path() );
 		self::assertSame( $header['RequiresPHP'], dws_qrwc_min_php() );
 		self::assertSame( $header['RequiresWP'], dws_qrwc_min_wp() );
+		self::assertSame( array( 'Quote Requests for WooCommerce', $header['Version'] ), array( DWS_QRWC_NAME, DWS_QRWC_VERSION ) );
 		self::assertSame(
 			array(
 				array( 'dws_qrwc_name', 'tiparna_qrwc_get_plugin_name()' ),
@@ -40,16 +41,6 @@ final class DeprecatedApiTest extends TestCase {
 			),
 			$this->deprecated
 		);
-	}
-
-	public function test_the_v1_constants_hold_the_plugin_header(): void {
-		$header = self::read_header();
-
-		self::assertSame( 'Quote Requests for WooCommerce', DWS_QRWC_NAME );
-		self::assertSame( $header['Version'], DWS_QRWC_VERSION );
-		self::assertSame( TIPARNA_QRWC_FILE, DWS_QRWC_PATH );
-		self::assertSame( $header['RequiresPHP'], DWS_QRWC_MIN_PHP );
-		self::assertSame( $header['RequiresWP'], DWS_QRWC_MIN_WP );
 	}
 
 	// The shims build each name as v1 built it, so a name v1 normalized still matches the hook the plugin fires.
@@ -79,6 +70,25 @@ final class DeprecatedApiTest extends TestCase {
 
 		self::assertSame( array( 'dws_qrwc_is_quote', 'tiparna_qrwc_get_quote()' ), $this->deprecated[0] );
 		self::assertSame( array( 'dws_qrwc_get_quote', 'tiparna_qrwc_get_quote()' ), $this->deprecated[1] );
+	}
+
+	// v1 only compared the type, so code that WooCommerce asks for an order's class could call it.
+	public function test_asking_whether_an_id_is_a_quotes_builds_no_order(): void {
+		$quote = $this->create_quote();
+		$built = 0;
+		$count = static function ( string $name ) use ( &$built ): string {
+			++$built;
+			return $name;
+		};
+		add_filter( 'woocommerce_order_class', $count );
+
+		try {
+			self::assertTrue( dws_qrwc_is_quote( $quote->get_id() ) );
+		} finally {
+			remove_filter( 'woocommerce_order_class', $count );
+		}
+
+		self::assertSame( 0, $built );
 	}
 
 	public function test_the_statuses_have_their_labels_with_and_without_the_prefix(): void {
@@ -135,6 +145,60 @@ final class DeprecatedApiTest extends TestCase {
 		self::assertSame( array( array( 'dws_qrwc_accept_quote', 'tiparna_qrwc_accept_quote()' ) ), $this->deprecated );
 	}
 
+	// The order would otherwise take the amounts that the caller has just replaced.
+	public function test_a_quote_whose_changes_cannot_be_saved_is_not_accepted(): void {
+		$quote = $this->create_offer();
+		$quote->set_customer_note( 'For 5 more.' );
+		$fail = static fn () => throw new \RuntimeException( 'Disk full.' );
+		add_action( 'woocommerce_before_order_object_save', $fail );
+
+		try {
+			$result = dws_qrwc_accept_quote( $quote );
+		} finally {
+			remove_action( 'woocommerce_before_order_object_save', $fail );
+		}
+
+		self::assertInstanceOf( \WP_Error::class, $result );
+		self::assertSame( array( 'error', 'Disk full.' ), array( $result->get_error_code(), $result->get_error_message() ) );
+		self::assertSame( 'quote-waiting', tiparna_qrwc_get_quote( $quote->get_id() )?->get_status() );
+	}
+
+	// v1's filter ran after the arguments were in, so a shop could hold every order whatever other code asked for.
+	public function test_the_arguments_of_v1_hold_for_their_own_quote_and_its_filter_has_the_last_word(): void {
+		$other = $this->create_offer();
+		$next  = null;
+		$then  = static function ( \WC_Order $order, \Tiparna_QRWC_Quote $quote ) use ( $other, &$next ): void {
+			if ( $quote->get_id() !== $other->get_id() ) {
+				$next = tiparna_qrwc_accept_quote( $other->get_id() );
+			}
+		};
+		$seen  = array();
+		$hold  = static function ( array $args ) use ( &$seen ): array {
+			$seen[] = $args['status'];
+			return array( 'status' => 'pending' === $args['status'] ? 'pending' : 'on-hold' ) + $args;
+		};
+		add_action( 'quote_requests_for_woocommerce/order_from_quote/created', $then, 10, 2 );
+		add_filter( 'quote_requests_for_woocommerce/create_order_from_quote_args', $hold );
+
+		try {
+			$order = dws_qrwc_create_order_from_quote(
+				$this->create_offer(),
+				array(
+					'status'      => 'processing',
+					'customer_id' => 1,
+				)
+			);
+		} finally {
+			remove_filter( 'quote_requests_for_woocommerce/create_order_from_quote_args', $hold );
+			remove_action( 'quote_requests_for_woocommerce/order_from_quote/created', $then );
+		}
+
+		self::assertInstanceOf( \WC_Order::class, $order );
+		self::assertInstanceOf( \WC_Order::class, $next );
+		self::assertSame( array( 'processing', 'pending' ), $seen );
+		self::assertSame( array( 'on-hold', 1, 'pending', 0 ), array( $order->get_status(), $order->get_customer_id(), $next->get_status(), $next->get_customer_id() ) );
+	}
+
 	public function test_an_order_from_a_quote_takes_the_arguments_of_v1(): void {
 		$quote = $this->create_offer();
 
@@ -172,6 +236,14 @@ final class DeprecatedApiTest extends TestCase {
 		self::assertTrue( dws_qrwc_cancel_quote( $request, false, 'They called.' ) );
 		wp_set_current_user( 0 );
 		self::assertSame( array( 'quote-rejected', 'quote-cancelled' ), array( $waiting->get_status(), $request->get_status() ) );
+
+		$accepted = $this->create_offer();
+		self::assertInstanceOf( \WC_Order::class, dws_qrwc_accept_quote( $accepted ) );
+		foreach ( array( dws_qrwc_reject_quote( $waiting, true, 'Again.' ), dws_qrwc_cancel_quote( $request, true, 'Again.' ), dws_qrwc_accept_quote( $accepted, true, 'Again.' ), dws_qrwc_create_order_from_quote( $accepted ) ) as $again ) {
+			self::assertSame( 'dws_invalid_status', $this->get_error_code( $again ) );
+		}
+
+		self::assertNotContains( 'Again.', \array_merge( $this->get_notes( $waiting ), $this->get_notes( $request ), $this->get_notes( $accepted ) ) );
 		self::assertSame( 'system', \array_column( wc_get_order_notes( array( 'order_id' => $waiting->get_id() ) ), 'added_by', 'content' )['Too late.'] ?? null );
 		self::assertSame( get_userdata( 1 )->display_name, \array_column( wc_get_order_notes( array( 'order_id' => $request->get_id() ) ), 'added_by', 'content' )['They called.'] ?? null );
 		self::assertSame( array( 'dws_qrwc_cancel_quote', 'tiparna_qrwc_cancel_quote()' ), $this->deprecated[0] );

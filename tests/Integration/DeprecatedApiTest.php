@@ -95,6 +95,12 @@ final class DeprecatedApiTest extends TestCase {
 		self::assertSame( array( 'wc-quote-request', 'wc-quote-waiting', 'wc-quote-expired', 'wc-quote-rejected', 'wc-quote-accepted', 'wc-quote-cancelled' ), \array_keys( dws_qrwc_get_quote_statuses() ) );
 		self::assertSame( 'Waiting on customer', dws_qrwc_get_quote_statuses( false )['quote-waiting'] );
 		self::assertSame( array( 'Expired', 'Expired', 'on-hold' ), array( dws_qrwc_get_quote_status_name( 'quote-expired' ), dws_qrwc_get_quote_status_name( 'wc-quote-expired' ), dws_qrwc_get_quote_status_name( 'wc-on-hold' ) ) );
+
+		$add = static fn ( array $statuses ): array => $statuses + array( 'wc-await-wc-sync' => 'Syncing' );
+		add_filter( 'quote_requests_for_woocommerce/quote/statuses', $add );
+		$labels = array( dws_qrwc_get_quote_status_name( 'wc-await-wc-sync' ), dws_qrwc_get_quote_statuses( false )['await-wc-sync'] ?? null );
+		remove_filter( 'quote_requests_for_woocommerce/quote/statuses', $add );
+		self::assertSame( array( 'Syncing', 'Syncing' ), $labels );
 	}
 
 	// v1 took null for an argument that was not given, and changed the quote that quote_id names.

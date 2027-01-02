@@ -202,8 +202,8 @@ final class DeprecatedHooksTest extends TestCase {
 	public function test_the_account_list_takes_the_columns_and_actions_of_v1(): void {
 		$owner = $this->create_user( 'grace', 'customer' );
 		$quote = $this->create_offer( $owner );
-		$this->hook( self::ROOT . '/account/quotes_list/columns', static fn ( array $columns ): array => $columns + array( 'acme' => 'Project' ) );
-		$this->hook( self::ROOT . '/account/quotes_list/columns/acme', static fn ( \WC_Order $quote ) => print 'Project of ' . (int) $quote->get_id() );
+		$this->hook( self::ROOT . '/account/quotes_list/columns', static fn ( array $columns ): array => $columns + array( 'PO Number' => 'Project' ) );
+		$this->hook( dws_qrwc_get_hook_tag( 'account', array( 'quotes_list', 'columns', 'PO Number' ) ), static fn ( \WC_Order $quote ) => print 'Project of ' . (int) $quote->get_id() );
 		$this->hook(
 			self::ROOT . '/account/quotes_list/actions',
 			static fn ( array $actions, \WC_Order $quote ): array => $actions + array(
@@ -223,9 +223,10 @@ final class DeprecatedHooksTest extends TestCase {
 		self::assertSame( "https://example.org/{$quote->get_id()}", $page->querySelector( 'a.call' )?->getAttribute( 'href' ) );
 		self::assertSame(
 			array(
+				array( 'dws_qrwc_get_hook_tag', '' ),
 				array( self::ROOT . '/account/quotes_list/columns', self::ROOT . '/account/columns' ),
 				array( self::ROOT . '/account/quotes_list/actions', self::ROOT . '/account/actions' ),
-				array( self::ROOT . '/account/quotes_list/columns/acme', self::ROOT . '/account/render_column' ),
+				array( self::ROOT . '/account/quotes_list/columns/po_number', self::ROOT . '/account/render_column' ),
 			),
 			$this->deprecated
 		);

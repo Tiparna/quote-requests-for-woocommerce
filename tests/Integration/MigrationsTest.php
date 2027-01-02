@@ -356,7 +356,7 @@ final class MigrationsTest extends TestCase {
 			self::assertSame( array( 'v1-templates', 'v1-shortcode' ), \array_keys( $told ) );
 			self::assertStringContainsString( '<code>parent/emails/plain/admin-new-quote-request.php</code>, <code>child/woocommerce/quote-requests/myaccount/quotes.php</code>.', $told['v1-templates'] );
 			self::assertStringNotContainsString( 'pdf.php', $told['v1-templates'] );
-			self::assertStringContainsString( "post={$pages['publish']}&#038;action=edit\">Quotes &amp; more, publish</a>, <a ", $told['v1-shortcode'] );
+			self::assertMatchesRegularExpression( "~post={$pages['publish']}&#038;action=edit\">Quotes &(amp|#038); more, publish</a>, <a ~", $told['v1-shortcode'] ); // WordPress stores the title by the current user's rights.
 			self::assertSame( 2, \substr_count( $told['v1-shortcode'], '<a ' ) );
 		} finally {
 			\array_walk( $folders, static fn ( callable $folder, string $hook ): bool => remove_filter( $hook, $folder ) );

@@ -106,7 +106,11 @@ final class DeprecatedHooksTest extends TestCase {
 		wp_set_current_user( 1 );
 		$send( $quote->get_id() );
 		self::assertFalse( $seen[2] ); // A rule for customers, such as a limit on the amount, left staff alone.
+		"dws_qrwc_{$answer}_quote"( $quote );
+		self::assertTrue( $seen[2] );
 		wp_set_current_user( 0 );
+		"dws_qrwc_{$answer}_quote"( $quote, false ); // A scheduled job has no user, so v1's functions are told who answers.
+		self::assertFalse( $seen[2] );
 
 		$this->unhook();
 		$this->hook( $hook, '__return_true' );
@@ -171,15 +175,25 @@ final class DeprecatedHooksTest extends TestCase {
 		$quote->set_created_via( 'checkout' );
 		$quote->save();
 
-		$form = $this->get_answer( $this->visit_with_key( $quote ), $answer );
-		$url  = $this->send( $form );
+		$is_customer = null;
+		$this->hook(
+			self::ROOT . "/quote/actions/can_$answer",
+			static function ( mixed $can, \WC_Order $quote, bool $by_customer ) use ( &$is_customer ): mixed {
+				$is_customer = $by_customer;
+				return $can;
+			}
+		);
+		wp_set_current_user( 1 ); // Staff who answer on the customer's page answer as the customer.
+		$form = $this->get_answer( $this->visit_with_key( $quote, 1 ), $answer );
+		$url  = $this->send( $form, 1 );
 
 		self::assertNotNull( $url );
-		self::assertSame( $url, $this->send( $form ) );
+		self::assertTrue( $is_customer );
+		self::assertSame( $url, $this->send( $form, 1 ) );
 		self::assertCount( 1, $fired ); // A second press leads on too, but is no second answer.
 		self::assertSame( array( $quote->get_id(), "quote-$past" ), array( $fired[0][0]->get_id(), $fired[0][0]->get_status() ) );
 		self::assertSame( 'accept' === $answer ? array( $url ) : array(), \array_slice( $fired[0], 1 ) );
-		self::assertSame( array( $hook ), \array_column( $this->deprecated, 0 ) );
+		self::assertSame( array( self::ROOT . "/quote/actions/can_$answer", $hook ), \array_column( $this->deprecated, 0 ) );
 
 		$send( $this->create_quote( $status )->get_id() ); // By other code, v1 did not fire it.
 		self::assertCount( 1, $fired );

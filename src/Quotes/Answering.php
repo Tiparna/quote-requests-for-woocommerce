@@ -99,13 +99,16 @@ final class Answering {
 			return $quote;
 		}
 
-		if ( OrderType::STATUS_ACCEPTED === $present || ! $quote->can_change_status_to( $status ) ) {
+		$is_refused = OrderType::STATUS_ACCEPTED === $present || ! $quote->can_change_status_to( $status );
+		$refusal    = $is_refused ? '' : self::get_v1_refusal( $quote, $status );
+		if ( \is_string( $refusal ) ) {
 			return new \WP_Error(
 				'tiparna_qrwc_answer_refused',
-				match ( $status ) {
-					OrderType::STATUS_ACCEPTED => __( 'This quote cannot be accepted.', 'quote-requests-for-woocommerce' ),
-					OrderType::STATUS_REJECTED => __( 'This quote cannot be declined.', 'quote-requests-for-woocommerce' ),
-					default                    => __( 'This quote cannot be cancelled.', 'quote-requests-for-woocommerce' ),
+				match ( true ) {
+					'' !== $refusal                        => $refusal,
+					OrderType::STATUS_ACCEPTED === $status => __( 'This quote cannot be accepted.', 'quote-requests-for-woocommerce' ),
+					OrderType::STATUS_REJECTED === $status => __( 'This quote cannot be declined.', 'quote-requests-for-woocommerce' ),
+					default                                => __( 'This quote cannot be cancelled.', 'quote-requests-for-woocommerce' ),
 				}
 			);
 		}
@@ -171,9 +174,80 @@ final class Answering {
 		}
 	}
 
+	/**
+	 * Answers a quote for code written against v1, which handed over the quote itself, with changes it may not have saved, and then read the answer from it.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @template TAnswer of true|\WC_Order
+	 *
+	 * @param   \Tiparna_QRWC_Quote                $quote       The quote.
+	 * @param   callable(int): (TAnswer|\WP_Error) $answer      The function that answers a quote by its id.
+	 * @param   bool                               $is_customer Whether the customer answers, rather than staff in their place.
+	 * @param   string|null                        $note        A note to leave on the quote, or null for none.
+	 *
+	 * @return  TAnswer|\WP_Error
+	 */
+	public static function answer_as_v1( \Tiparna_QRWC_Quote $quote, callable $answer, bool $is_customer, ?string $note ): true|\WC_Order|\WP_Error {
+		$quote->save();
+		$result = $answer( $quote->get_id() );
+		if ( is_wp_error( $result ) ) {
+			return 'tiparna_qrwc_answer_refused' === $result->get_error_code() ? new \WP_Error( 'dws_invalid_status', $result->get_error_message() ) : $result;
+		}
+
+		$stale = $quote; // The store takes its argument by reference.
+		$store = $quote->get_data_store();
+		if ( $store instanceof \WC_Data_Store ) {
+			$store->read( $stale );
+		}
+
+		$quote->read_meta_data( true );
+		if ( ! \is_null( $note ) && '' !== $note ) {
+			$quote->add_order_note( $note, 0, ! $is_customer );
+		}
+
+		return $result;
+	}
+
 	// endregion
 
 	// region HELPERS
+
+	/**
+	 * Returns why a v1 filter refuses an answer that the quote itself takes, which can be an empty string, or null where none does.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   \Tiparna_QRWC_Quote $quote  The quote.
+	 * @param   string              $status The status: accepted, rejected or cancelled.
+	 *
+	 * @return  string|null
+	 */
+	protected static function get_v1_refusal( \Tiparna_QRWC_Quote $quote, string $status ): ?string {
+		$answer = match ( $status ) {
+			OrderType::STATUS_ACCEPTED => 'accept',
+			OrderType::STATUS_REJECTED => 'reject',
+			default                    => 'cancel',
+		};
+
+		/**
+		 * Filters whether a quote takes an answer, which it does unless the filter returns an error.
+		 *
+		 * The dynamic portion of the hook name, `$answer`, is accept, reject or cancel.
+		 *
+		 * @since       1.0.0
+		 * @version     2.0.0
+		 * @deprecated  2.0.0 Use quote_requests_for_woocommerce/quote/can_change_status.
+		 *
+		 * @param       true|\WP_Error      $can         True, since the quote's own rules let it take the answer.
+		 * @param       \Tiparna_QRWC_Quote $quote       The quote.
+		 * @param       bool                $is_customer Always true, where v1 told an answer by staff apart.
+		 */
+		$can = apply_filters_deprecated( "quote_requests_for_woocommerce/quote/actions/can_$answer", array( true, $quote, true ), '2.0.0', 'quote_requests_for_woocommerce/quote/can_change_status' );
+		return is_wp_error( $can ) ? $can->get_error_message() : null;
+	}
 
 	/**
 	 * Returns a quote as it is stored now, since this request can have loaded it before another one answered it.
@@ -211,6 +285,28 @@ final class Answering {
 		$order = self::make_order( $quote );
 		Transaction::start();
 		try {
+			$props = array(
+				'status'        => $order->get_status(),
+				'customer_id'   => $order->get_customer_id(),
+				'customer_note' => $order->get_customer_note(),
+				'created_via'   => $order->get_created_via(),
+			);
+
+			/**
+			 * Filters the order's status, customer_id, customer_note and created_via, before the order of an accepted quote is stored.
+			 *
+			 * @since       1.0.0
+			 * @version     2.0.0
+			 * @deprecated  2.0.0 Use quote_requests_for_woocommerce/order_from_quote/before_save.
+			 *
+			 * @param       array<string, mixed> $props    The properties.
+			 * @param       \Tiparna_QRWC_Quote  $quote    The quote.
+			 * @param       array<string, mixed> $given    The same properties, where v1 passed the arguments of its function.
+			 * @param       array<string, mixed> $defaults The same properties, where v1 passed its defaults.
+			 */
+			$filtered = (array) apply_filters_deprecated( 'quote_requests_for_woocommerce/create_order_from_quote_args', array( $props, $quote, $props, $props ), '2.0.0', 'quote_requests_for_woocommerce/order_from_quote/before_save' );
+			$order->set_props( \array_intersect_key( $filtered, $props ) );
+
 			/**
 			 * Fires before the order of an accepted quote is stored, to change it.
 			 *
@@ -311,6 +407,18 @@ final class Answering {
 
 		/* translators: %s: The quote's number. */
 		$order->add_order_note( \sprintf( __( 'Order created from quote #%s.', 'quote-requests-for-woocommerce' ), $quote->get_order_number() ) );
+
+		/**
+		 * Fires once an order was made from a quote.
+		 *
+		 * @since       1.0.0
+		 * @version     2.0.0
+		 * @deprecated  2.0.0 Use quote_requests_for_woocommerce/order_from_quote/created.
+		 *
+		 * @param       \WC_Order           $order The order.
+		 * @param       \Tiparna_QRWC_Quote $quote The quote.
+		 */
+		do_action_deprecated( 'quote_requests_for_woocommerce/created_order_from_quote', array( $order, $quote ), '2.0.0', 'quote_requests_for_woocommerce/order_from_quote/created' );
 
 		/**
 		 * Fires once an accepted quote and its order are stored.

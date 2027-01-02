@@ -151,6 +151,26 @@ final class AccountPages implements ComponentInterface {
 		$max_pages    = \count( $pages );
 		$quotes       = $pages[ $current_page - 1 ] ?? array();
 
+		$columns = array(
+			'order-number'   => __( 'Quote', 'quote-requests-for-woocommerce' ),
+			'order-date'     => __( 'Date', 'quote-requests-for-woocommerce' ),
+			'order-status'   => __( 'Status', 'quote-requests-for-woocommerce' ),
+			'quote-expiring' => __( 'Valid until', 'quote-requests-for-woocommerce' ),
+			'order-total'    => __( 'Total', 'quote-requests-for-woocommerce' ),
+			'order-actions'  => __( 'Actions', 'quote-requests-for-woocommerce' ),
+		);
+
+		/**
+		 * Filters the columns of the list of quotes in the customer's account.
+		 *
+		 * @since       1.0.0
+		 * @version     2.0.0
+		 * @deprecated  2.0.0 Use quote_requests_for_woocommerce/account/columns.
+		 *
+		 * @param       array<string, string> $columns The columns' headings, by column.
+		 */
+		$columns = apply_filters_deprecated( 'quote_requests_for_woocommerce/account/quotes_list/columns', array( $columns ), '2.0.0', 'quote_requests_for_woocommerce/account/columns' );
+
 		/**
 		 * Filters the columns of the list of quotes in the customer's account.
 		 *
@@ -159,20 +179,29 @@ final class AccountPages implements ComponentInterface {
 		 *
 		 * @param   array<string, string> $columns The columns' headings, by column.
 		 */
-		$columns = apply_filters(
-			'quote_requests_for_woocommerce/account/columns',
-			array(
-				'order-number'   => __( 'Quote', 'quote-requests-for-woocommerce' ),
-				'order-date'     => __( 'Date', 'quote-requests-for-woocommerce' ),
-				'order-status'   => __( 'Status', 'quote-requests-for-woocommerce' ),
-				'quote-expiring' => __( 'Valid until', 'quote-requests-for-woocommerce' ),
-				'order-total'    => __( 'Total', 'quote-requests-for-woocommerce' ),
-				'order-actions'  => __( 'Actions', 'quote-requests-for-woocommerce' ),
-			)
-		);
+		$columns = apply_filters( 'quote_requests_for_woocommerce/account/columns', $columns );
 
 		$actions = array();
 		foreach ( $quotes as $quote ) {
+			$view = array(
+				'view' => array(
+					'url'  => $quote->get_view_order_url(),
+					'name' => __( 'View', 'quote-requests-for-woocommerce' ),
+				),
+			);
+
+			/**
+			 * Filters what a customer can open from a quote's row in their account.
+			 *
+			 * @since       1.0.0
+			 * @version     2.0.0
+			 * @deprecated  2.0.0 Use quote_requests_for_woocommerce/account/actions.
+			 *
+			 * @param       array<string, array{url: string, name: string}> $view  The address and the name of each action, by action.
+			 * @param       \Tiparna_QRWC_Quote                             $quote The quote.
+			 */
+			$view = apply_filters_deprecated( 'quote_requests_for_woocommerce/account/quotes_list/actions', array( $view, $quote ), '2.0.0', 'quote_requests_for_woocommerce/account/actions' );
+
 			/**
 			 * Filters what a customer can open from a quote's row in their account.
 			 *
@@ -182,16 +211,7 @@ final class AccountPages implements ComponentInterface {
 			 * @param   array<string, array{url: string, name: string}> $actions The address and the name of each action, by action.
 			 * @param   \Tiparna_QRWC_Quote                             $quote   The quote.
 			 */
-			$actions[ $quote->get_id() ] = apply_filters(
-				'quote_requests_for_woocommerce/account/actions',
-				array(
-					'view' => array(
-						'url'  => $quote->get_view_order_url(),
-						'name' => __( 'View', 'quote-requests-for-woocommerce' ),
-					),
-				),
-				$quote
-			);
+			$actions[ $quote->get_id() ] = apply_filters( 'quote_requests_for_woocommerce/account/actions', $view, $quote );
 		}
 
 		$button_class = wc_wp_theme_get_element_class_name( 'button' );

@@ -159,6 +159,17 @@ final class QuotePage implements ComponentInterface {
 	 */
 	public static function find_quote_id( string $number ): int {
 		/**
+		 * Filters the number a customer entered to look up their quote, to return the quote's id.
+		 *
+		 * @since       1.0.0
+		 * @version     2.0.0
+		 * @deprecated  2.0.0 Use quote_requests_for_woocommerce/quote_lookup/quote_id.
+		 *
+		 * @param       string $number The number, without a leading #.
+		 */
+		$id = apply_filters_deprecated( 'quote_requests_for_woocommerce/quote_tracking_shortcode/quote_id', array( $number ), '2.0.0', 'quote_requests_for_woocommerce/quote_lookup/quote_id' );
+
+		/**
 		 * Filters the id of the quote that a customer looks up by its number.
 		 *
 		 * @since   2.0.0
@@ -167,7 +178,7 @@ final class QuotePage implements ComponentInterface {
 		 * @param   int    $quote_id The id, or 0 where the number names no quote.
 		 * @param   string $number   The number the customer entered, without a leading #.
 		 */
-		return (int) apply_filters( 'quote_requests_for_woocommerce/quote_lookup/quote_id', \filter_var( $number, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0, $number );
+		return (int) apply_filters( 'quote_requests_for_woocommerce/quote_lookup/quote_id', \filter_var( $id, \FILTER_VALIDATE_INT, \FILTER_NULL_ON_FAILURE ) ?? 0, $number );
 	}
 
 	// endregion

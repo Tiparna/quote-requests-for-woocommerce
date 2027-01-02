@@ -67,6 +67,19 @@ if ( array() === $quotes ) {
 									/**
 									 * Prints a quote's cell in a column that other code added to the list of quotes in the customer's account.
 									 *
+									 * The dynamic portion of the hook name, `$tiparna_qrwc_id`, is the column, as it was added.
+									 *
+									 * @since       1.0.0
+									 * @version     2.0.0
+									 * @deprecated  2.0.0 Use quote_requests_for_woocommerce/account/render_column.
+									 *
+									 * @param       Tiparna_QRWC_Quote $quote The quote.
+									 */
+									do_action_deprecated( "quote_requests_for_woocommerce/account/quotes_list/columns/$tiparna_qrwc_id", array( $tiparna_qrwc_quote ), '2.0.0', 'quote_requests_for_woocommerce/account/render_column' );
+
+									/**
+									 * Prints a quote's cell in a column that other code added to the list of quotes in the customer's account.
+									 *
 									 * @since   2.0.0
 									 * @version 2.0.0
 									 *

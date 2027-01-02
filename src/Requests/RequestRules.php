@@ -109,7 +109,7 @@ final class RequestRules {
 		}
 
 		$parent = $product->is_type( 'variation' ) ? wc_get_product( $product->get_parent_id() ) : $product;
-		$can    = $parent instanceof \WC_Product && Safeguards::is_requestable( $product ) && self::is_customer( $parent, $user_id ) && self::is_sellable( $product );
+		$can    = $parent instanceof \WC_Product && self::is_requestable( $product, $parent ) && self::is_valid_customer( $parent, $user_id ) && self::can_join_request( $product, $user_id );
 
 		/**
 		 * Filters whether a customer can request a quote for a product, while the shop takes requests.
@@ -240,6 +240,85 @@ final class RequestRules {
 	// endregion
 
 	// region HELPERS
+
+	/**
+	 * Returns whether a product may be requested at all, whoever asks, where v1's filter has the last word.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   \WC_Product $product The product or one of its variations.
+	 * @param   \WC_Product $owner   The product itself, which holds the choice.
+	 *
+	 * @return  bool
+	 */
+	protected static function is_requestable( \WC_Product $product, \WC_Product $owner ): bool {
+		/**
+		 * Filters whether a product may be requested.
+		 *
+		 * @since       1.0.0
+		 * @version     2.0.0
+		 * @deprecated  2.0.0 Use quote_requests_for_woocommerce/request/can_request_product.
+		 *
+		 * @param       bool $is_valid      Whether it may.
+		 * @param       int  $product_id    The product's id.
+		 * @param       bool $is_overridden Whether the product's own choice decides, rather than the shop's.
+		 */
+		return (bool) apply_filters_deprecated( 'quote_requests_for_woocommerce/customer_request/is_valid_product', array( Safeguards::is_requestable( $product ), $owner->get_id(), \in_array( $owner->get_meta( self::META_REQUESTABLE ), array( 'yes', 'no' ), true ) ), '2.0.0', 'quote_requests_for_woocommerce/request/can_request_product' );
+	}
+
+	/**
+	 * Returns whether a customer is among those who can request a product, where v1's filter has the last word.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   \WC_Product $product The product.
+	 * @param   int         $user_id The customer's id, or 0 for a visitor who is not logged in.
+	 *
+	 * @return  bool
+	 */
+	protected static function is_valid_customer( \WC_Product $product, int $user_id ): bool {
+		/**
+		 * Filters whether a customer can request a product.
+		 *
+		 * @since       1.0.0
+		 * @version     2.0.0
+		 * @deprecated  2.0.0 Use quote_requests_for_woocommerce/request/can_request_product.
+		 *
+		 * @param       bool $is_valid      Whether the customer can.
+		 * @param       int  $user_id       The customer's id, or 0 for a visitor who is not logged in.
+		 * @param       int  $product_id    The product's id.
+		 * @param       bool $is_overridden Whether the product's own choice decides, rather than the shop's.
+		 */
+		return (bool) apply_filters_deprecated( 'quote_requests_for_woocommerce/customer_request/is_valid_customer', array( self::is_customer( $product, $user_id ), $user_id, $product->get_id(), Options::is_choice( 'tiparna_qrwc_requests_customers', $product->get_meta( self::META_CUSTOMERS ) ) ), '2.0.0', 'quote_requests_for_woocommerce/request/can_request_product' );
+	}
+
+	/**
+	 * Returns whether a product can join the request of a customer who may ask for it, where v1's filter has the last word.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   \WC_Product $product The product or one of its variations.
+	 * @param   int         $user_id The customer's id, or 0 for a visitor who is not logged in.
+	 *
+	 * @return  bool
+	 */
+	protected static function can_join_request( \WC_Product $product, int $user_id ): bool {
+		/**
+		 * Filters whether a product can join a customer's request.
+		 *
+		 * @since       1.0.0
+		 * @version     2.0.0
+		 * @deprecated  2.0.0 Use quote_requests_for_woocommerce/request/can_request_product.
+		 *
+		 * @param       bool        $can     Whether it can.
+		 * @param       \WC_Product $product The product or one of its variations.
+		 * @param       int         $user_id The customer's id, or 0 for a visitor who is not logged in.
+		 */
+		return (bool) apply_filters_deprecated( 'quote_requests_for_woocommerce/customer_request_list/can_add_product', array( self::is_sellable( $product ), $product, $user_id ), '2.0.0', 'quote_requests_for_woocommerce/request/can_request_product' );
+	}
 
 	/**
 	 * Returns whether WooCommerce would sell a product if the shop had not turned that off and every price were set.

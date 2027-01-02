@@ -2,6 +2,13 @@
 
 namespace Tiparna\QuoteRequests;
 
+use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
+use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\AdminNotice\Notice;
+use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\AdminNotice\NoticeScope;
+use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\AdminNotice\NoticeType;
+use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\PluginIdentity;
+use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\WooCommerce\Logging\WooCommerceLogger;
+
 \defined( 'ABSPATH' ) || exit;
 
 /**
@@ -11,6 +18,39 @@ namespace Tiparna\QuoteRequests;
  * @version 2.0.0
  */
 final class Migrations {
+	// region FIELDS AND CONSTANTS
+
+	/**
+	 * The templates of v1, which a theme could copy.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @var     list<string>
+	 */
+	protected const array V1_TEMPLATES = array(
+		'emails/admin-cancelled-quote-request.php',
+		'emails/admin-new-quote-request.php',
+		'emails/admin-rejected-quote.php',
+		'emails/customer-processing-quote-request.php',
+		'emails/customer-waiting-quote-request.php',
+		'emails/plain/admin-cancelled-quote-request.php',
+		'emails/plain/admin-new-quote-request.php',
+		'emails/plain/admin-rejected-quote.php',
+		'emails/plain/customer-processing-quote-request.php',
+		'emails/plain/customer-waiting-quote-request.php',
+		'loop/add-to-list.php',
+		'myaccount/quotes.php',
+		'myaccount/view-quote.php',
+		'quote/form-tracking.php',
+		'quote/quote-details.php',
+		'quote/tracking.php',
+		'single-product/add-to-list/simple.php',
+		'single-product/add-to-list/variable.php',
+	);
+
+	// endregion
+
 	// region MAGIC METHODS
 
 	/**
@@ -42,6 +82,7 @@ final class Migrations {
 			self::rename_v1_product_fields( ... ),
 			self::create_quote_page( ... ),
 			self::create_request_page( ... ),
+			self::report_v1_leftovers( ... ),
 		);
 	}
 
@@ -253,6 +294,60 @@ final class Migrations {
 		wc_switch_to_site_locale();
 		wc_create_page( _x( 'your-quote-request', 'page slug', 'quote-requests-for-woocommerce' ), 'tiparna_qrwc_request_page', __( 'Your quote request', 'quote-requests-for-woocommerce' ), '<!-- wp:tiparna-quote-requests/request /-->' );
 		wc_restore_locale();
+	}
+
+	/**
+	 * Tells those who manage the shop, on a site v1 ran on, which copies of v1's templates in the theme no longer do anything and which pages hold v1's shortcode.
+	 *
+	 * The notices take the site's language, whoever's visit runs the step.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @global  \wpdb $wpdb The WordPress database connection.
+	 *
+	 * @return  void
+	 */
+	protected static function report_v1_leftovers(): void {
+		global $wpdb;
+
+		if ( false === get_option( 'quote_requests_for_woocommerce_version' ) ) {
+			return;
+		}
+
+		$copies = array();
+		foreach ( self::V1_TEMPLATES as $name ) {
+			$path = locate_template( array( "woocommerce/quote-requests/$name", $name ) ); // Where v1 looked for them.
+			if ( '' !== $path ) {
+				$copies[] = '<code>' . esc_html( \str_replace( get_theme_root() . '/', '', $path ) ) . '</code>';
+			}
+		}
+
+		$links = array();
+		$ids   = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM %i WHERE post_content LIKE %s AND post_type <> 'revision' AND post_status NOT IN ( 'trash', 'auto-draft' ) ORDER BY ID LIMIT 5", $wpdb->posts, '%' . $wpdb->esc_like( '[dws_qrwc_quote_tracking' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- WordPress's own search passes over the types that are not public.
+		foreach ( $ids as $id ) {
+			$links[] = \sprintf( '<a href="%1$s">%2$s</a>', esc_url( admin_url( "post.php?post=$id&action=edit" ) ), esc_html( get_the_title( (int) $id ) ) );
+		}
+
+		wc_switch_to_site_locale();
+		$messages = array();
+		if ( array() !== $copies ) {
+			/* translators: %s: The files. */
+			$messages['v1-templates'] = \sprintf( __( 'Your theme holds templates of Quote Requests 1, which version 2 does not use: %s. You arrange the page of a quote in the editor now, and the readme names the templates with which a theme can change the emails and the PDF.', 'quote-requests-for-woocommerce' ), \implode( ', ', $copies ) );
+		}
+
+		if ( array() !== $links ) {
+			/* translators: 1: The shortcode. 2: Up to five pages, each with a link to its editor. */
+			$messages['v1-shortcode'] = \sprintf( __( 'The shortcode %1$s works until version 3 of Quote Requests. Please replace it with the block "Quote", which you can arrange in the editor: %2$s.', 'quote-requests-for-woocommerce' ), '<code>[dws_qrwc_quote_tracking]</code>', \implode( ', ', $links ) );
+		}
+
+		wc_restore_locale();
+
+		$identity = new PluginIdentity( TIPARNA_QRWC_FILE, Plugin::SLUG, Plugin::PREFIX );
+		$notices  = new AdminNotices( $identity, new WooCommerceLogger( $identity ) );
+		foreach ( $messages as $id => $message ) {
+			$notices->add( new Notice( $id, $message, NoticeType::Info, NoticeScope::Site, persistent: true, capability: 'manage_woocommerce' ) );
+		}
 	}
 
 	// endregion

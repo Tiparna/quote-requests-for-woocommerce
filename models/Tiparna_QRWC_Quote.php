@@ -27,12 +27,12 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 * @since   1.0.0
 	 * @version 2.0.0
 	 *
-	 * @param   'accepted'|'rejected'|'expired'|'cancelled'|'expiring' $type The date to return, where 'expiring' is the end date.
+	 * @param   'accepted'|'rejected'|'expired'|'cancelled'|'expiring' $type The date to return, where 'expiring' is the end date. v1's names, such as 'date_accepted', work too.
 	 *
 	 * @return  WC_DateTime|null
 	 */
 	public function get_date( string $type ): ?WC_DateTime {
-		$date = $this->get_meta( OrderType::META_DATES[ $type ] ?? '' );
+		$date = $this->get_meta( OrderType::META_DATES[ str_replace( 'date_', '', $type ) ] ?? '' );
 		return is_string( $date ) && '' !== $date ? wc_string_to_datetime( str_replace( ' ', 'T', $date ) . 'Z' ) : null; // Stored in UTC, returned in the site's time zone as WooCommerce's own dates.
 	}
 
@@ -161,6 +161,152 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 
 	// endregion
 
+	// region DEPRECATED GETTERS
+
+	/**
+	 * Returns the quote's number.
+	 *
+	 * @since       1.0.0
+	 * @version     2.0.0
+	 * @deprecated  2.0.0 Use WC_Order::get_order_number().
+	 *
+	 * @return      string
+	 */
+	public function get_quote_number(): string {
+		_deprecated_function( __METHOD__, '2.0.0', 'WC_Order::get_order_number()' );
+		return $this->get_order_number();
+	}
+
+	/**
+	 * Returns the key that opens the quote's page without an account.
+	 *
+	 * @since       1.0.0
+	 * @version     2.0.0
+	 * @deprecated  2.0.0 Use WC_Order::get_order_key().
+	 *
+	 * @param       string $context Optional. What the value is for, view or edit. Default is view.
+	 *
+	 * @return      string
+	 */
+	public function get_quote_key( string $context = 'view' ): string {
+		_deprecated_function( __METHOD__, '2.0.0', 'WC_Order::get_order_key()' );
+		return $this->get_order_key( $context );
+	}
+
+	/**
+	 * Returns the address at which the customer sees the quote.
+	 *
+	 * @since       1.0.0
+	 * @version     2.0.0
+	 * @deprecated  2.0.0 Use Tiparna_QRWC_Quote::get_view_order_url().
+	 *
+	 * @return      string
+	 */
+	public function get_view_quote_url(): string {
+		_deprecated_function( __METHOD__, '2.0.0', 'Tiparna_QRWC_Quote::get_view_order_url()' );
+		return $this->get_view_order_url();
+	}
+
+	/**
+	 * Returns the address at which the customer can accept the quote, which is its page, where v1's address did so by itself.
+	 *
+	 * @since       1.0.0
+	 * @version     2.0.0
+	 * @deprecated  2.0.0 Use Tiparna_QRWC_Quote::get_view_order_url().
+	 *
+	 * @return      string
+	 */
+	public function get_accept_quote_url(): string {
+		_deprecated_function( __METHOD__, '2.0.0', 'Tiparna_QRWC_Quote::get_view_order_url()' );
+		return $this->get_view_order_url();
+	}
+
+	/**
+	 * Returns the address at which the customer can decline the quote, which is its page, where v1's address did so by itself.
+	 *
+	 * @since       1.0.0
+	 * @version     2.0.0
+	 * @deprecated  2.0.0 Use Tiparna_QRWC_Quote::get_view_order_url().
+	 *
+	 * @return      string
+	 */
+	public function get_reject_quote_url(): string {
+		_deprecated_function( __METHOD__, '2.0.0', 'Tiparna_QRWC_Quote::get_view_order_url()' );
+		return $this->get_view_order_url();
+	}
+
+	/**
+	 * Returns the address at which the customer can cancel the quote, which is its page, where v1's address did so by itself.
+	 *
+	 * @since       1.0.0
+	 * @version     2.0.0
+	 * @deprecated  2.0.0 Use Tiparna_QRWC_Quote::get_view_order_url().
+	 *
+	 * @return      string
+	 */
+	public function get_cancel_quote_url(): string {
+		_deprecated_function( __METHOD__, '2.0.0', 'Tiparna_QRWC_Quote::get_view_order_url()' );
+		return $this->get_view_order_url();
+	}
+
+	/**
+	 * Returns when the quote was accepted, or null when it was not.
+	 *
+	 * @since       1.0.0
+	 * @version     2.0.0
+	 * @deprecated  2.0.0 Use Tiparna_QRWC_Quote::get_date( 'accepted' ).
+	 *
+	 * @return      WC_DateTime|null
+	 */
+	public function get_date_accepted(): ?WC_DateTime {
+		_deprecated_function( __METHOD__, '2.0.0', 'Tiparna_QRWC_Quote::get_date( \'accepted\' )' );
+		return $this->get_date( 'accepted' );
+	}
+
+	/**
+	 * Returns when the quote was rejected, or null when it was not.
+	 *
+	 * @since       1.0.0
+	 * @version     2.0.0
+	 * @deprecated  2.0.0 Use Tiparna_QRWC_Quote::get_date( 'rejected' ).
+	 *
+	 * @return      WC_DateTime|null
+	 */
+	public function get_date_rejected(): ?WC_DateTime {
+		_deprecated_function( __METHOD__, '2.0.0', 'Tiparna_QRWC_Quote::get_date( \'rejected\' )' );
+		return $this->get_date( 'rejected' );
+	}
+
+	/**
+	 * Returns when the quote expired, or null when it did not.
+	 *
+	 * @since       1.0.0
+	 * @version     2.0.0
+	 * @deprecated  2.0.0 Use Tiparna_QRWC_Quote::get_date( 'expired' ).
+	 *
+	 * @return      WC_DateTime|null
+	 */
+	public function get_date_expired(): ?WC_DateTime {
+		_deprecated_function( __METHOD__, '2.0.0', 'Tiparna_QRWC_Quote::get_date( \'expired\' )' );
+		return $this->get_date( 'expired' );
+	}
+
+	/**
+	 * Returns when the quote was cancelled, or null when it was not.
+	 *
+	 * @since       1.0.0
+	 * @version     2.0.0
+	 * @deprecated  2.0.0 Use Tiparna_QRWC_Quote::get_date( 'cancelled' ).
+	 *
+	 * @return      WC_DateTime|null
+	 */
+	public function get_date_cancelled(): ?WC_DateTime {
+		_deprecated_function( __METHOD__, '2.0.0', 'Tiparna_QRWC_Quote::get_date( \'cancelled\' )' );
+		return $this->get_date( 'cancelled' );
+	}
+
+	// endregion
+
 	// region SETTERS
 
 	/**
@@ -227,8 +373,22 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 	 */
 	#[\Override]
 	public function is_editable(): bool {
+		$is_editable = $this->has_status( array( OrderType::STATUS_REQUEST, OrderType::STATUS_REJECTED, OrderStatus::AUTO_DRAFT ) );
+
+		/**
+		 * Filters whether staff can edit a quote's items.
+		 *
+		 * @since       1.0.0
+		 * @version     2.0.0
+		 * @deprecated  2.0.0 Use wc_order_is_editable.
+		 *
+		 * @param       bool               $is_editable Whether they can.
+		 * @param       Tiparna_QRWC_Quote $quote       The quote.
+		 */
+		$is_editable = apply_filters_deprecated( 'quote_requests_for_woocommerce/quote/is_editable', array( $is_editable, $this ), '2.0.0', 'wc_order_is_editable' );
+
 		/** This filter is documented in woocommerce/includes/class-wc-order.php */
-		return true === apply_filters( 'wc_order_is_editable', $this->has_status( array( OrderType::STATUS_REQUEST, OrderType::STATUS_REJECTED, OrderStatus::AUTO_DRAFT ) ), $this ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
+		return true === apply_filters( 'wc_order_is_editable', $is_editable, $this ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.
 	}
 
 	/**
@@ -253,6 +413,18 @@ final class Tiparna_QRWC_Quote extends WC_Order {
 			),
 			default => '',
 		};
+
+		/**
+		 * Filters the address at which the customer sees a quote.
+		 *
+		 * @since       1.0.0
+		 * @version     2.0.0
+		 * @deprecated  2.0.0 Use woocommerce_get_view_order_url.
+		 *
+		 * @param       string             $url   The address, or an empty string where the shop has no page for quotes.
+		 * @param       Tiparna_QRWC_Quote $quote The quote.
+		 */
+		$url = apply_filters_deprecated( 'quote_requests_for_woocommerce/quote/get_view_url', array( $url, $this ), '2.0.0', 'woocommerce_get_view_order_url' );
 
 		/** This filter is documented in woocommerce/includes/class-wc-order.php */
 		$url = apply_filters( 'woocommerce_get_view_order_url', $url, $this ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own filter.

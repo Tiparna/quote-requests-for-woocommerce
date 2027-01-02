@@ -126,10 +126,50 @@ final class CustomerAnswers implements ComponentInterface {
 			$result->needs_payment() => $result->get_checkout_payment_url(),
 			default => $result->get_checkout_order_received_url(),
 		};
+		self::tell_v1_code( $quote_id, $answer, $url );
 		if ( '' !== $url ) { // A shop can show the quotes on a page that its settings do not name, which then shows the answered quote itself.
 			wp_safe_redirect( $url );
 			exit;
 		}
+	}
+
+	// endregion
+
+	// region HELPERS
+
+	/**
+	 * Fires v1's action for an answer that a customer sent from the page of a quote.
+	 *
+	 * @since   2.0.0
+	 * @version 2.0.0
+	 *
+	 * @param   int                        $quote_id The quote's id.
+	 * @param   'accept'|'reject'|'cancel' $answer   The answer.
+	 * @param   string                     $url      The address the customer is led to.
+	 *
+	 * @return  void
+	 */
+	protected static function tell_v1_code( int $quote_id, string $answer, string $url ): void {
+		$quote                  = OrderType::get_quote( $quote_id ); // Read again, since the answer was stored on another object.
+		list( $past, $present ) = match ( $answer ) {
+			'accept' => array( 'accepted', 'order_from_quote/created' ),
+			'reject' => array( 'rejected', 'quote/rejected' ),
+			'cancel' => array( 'cancelled', 'quote/cancelled' ),
+		};
+
+		/**
+		 * Fires once a customer has answered a quote on its page.
+		 *
+		 * The dynamic portion of the hook name, `$past`, is accepted, rejected or cancelled.
+		 *
+		 * @since       1.0.0
+		 * @version     2.0.0
+		 * @deprecated  2.0.0 Use quote_requests_for_woocommerce/order_from_quote/created, quote_requests_for_woocommerce/quote/rejected or quote_requests_for_woocommerce/quote/cancelled.
+		 *
+		 * @param       \Tiparna_QRWC_Quote $quote The quote.
+		 * @param       string              $url   The address the customer is led to, once they accepted.
+		 */
+		do_action_deprecated( "quote_requests_for_woocommerce/account_actions/{$past}_quote", 'accept' === $answer ? array( $quote, $url ) : array( $quote ), '2.0.0', "quote_requests_for_woocommerce/$present" );
 	}
 
 	// endregion

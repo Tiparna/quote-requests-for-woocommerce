@@ -215,6 +215,37 @@ final class Plugin {
 	 * @return  void
 	 */
 	public function boot(): void {
+		add_action(
+			'quote_requests_for_woocommerce/boot/succeeded',
+			static function (): void {
+				/**
+				 * Fires once the plugin has booted.
+				 *
+				 * @since       1.0.0
+				 * @version     2.0.0
+				 * @deprecated  2.0.0 Use quote_requests_for_woocommerce/boot/succeeded.
+				 */
+				do_action_deprecated( 'dws_qrwc_initialized', array(), '2.0.0', 'quote_requests_for_woocommerce/boot/succeeded' );
+			},
+			\PHP_INT_MIN
+		);
+		add_action(
+			'quote_requests_for_woocommerce/boot/failed',
+			static function ( \Throwable $error ): void {
+				/**
+				 * Fires when the plugin's boot failed.
+				 *
+				 * @since       1.0.0
+				 * @version     2.0.0
+				 * @deprecated  2.0.0 Use quote_requests_for_woocommerce/boot/failed.
+				 *
+				 * @param       \Throwable $error The failure, where v1 passed its own exception.
+				 */
+				do_action_deprecated( 'dws_qrwc_initialization_failure', array( $error ), '2.0.0', 'quote_requests_for_woocommerce/boot/failed' );
+			},
+			\PHP_INT_MIN
+		);
+
 		$this->boundary->run( $this->compose( ... ) );
 	}
 
@@ -248,6 +279,8 @@ final class Plugin {
 		if ( ! WooCommerceRequirement::check( $this->identity ) ) {
 			return false;
 		}
+
+		\class_alias( \Tiparna_QRWC_Quote::class, 'DWS_Quote' ); // Code written against v1 type-hints the quote under this name, whose class needs WooCommerce's.
 
 		$this->migrations = new MigrationRunner( $this->identity, Migrations::get_steps(), $this->logger, $this->scheduler );
 		$this->migrations->register_hooks();

@@ -226,11 +226,12 @@ final class DeprecatedApiTest extends TestCase {
 
 		// What was asked for with a refused call is not kept for the next one.
 		$quote   = $this->create_offer();
-		$refuse  = static fn (): \WP_Error => new \WP_Error( 'acme_closed', 'We are closed today.' );
-		add_filter( 'quote_requests_for_woocommerce/quote/actions/can_accept', $refuse );
+		$refuse  = static fn ( mixed $can, \WC_Order $quote, bool $is_customer ): \WP_Error => new \WP_Error( 'acme_closed', $is_customer ? 'You cannot do that.' : 'We are closed today.' );
+		add_filter( 'quote_requests_for_woocommerce/quote/actions/can_accept', $refuse, 10, 3 );
 		$refused = dws_qrwc_create_order_from_quote( $quote, array( 'status' => 'on-hold' ) );
 		remove_filter( 'quote_requests_for_woocommerce/quote/actions/can_accept', $refuse );
-		self::assertSame( 'dws_invalid_status', $this->get_error_code( $refused ) );
+		self::assertInstanceOf( \WP_Error::class, $refused );
+		self::assertSame( array( 'dws_invalid_status', 'We are closed today.' ), array( $refused->get_error_code(), $refused->get_error_message() ) );
 		$next = dws_qrwc_create_order_from_quote( $quote );
 		self::assertInstanceOf( \WC_Order::class, $next );
 		self::assertSame( array( 'pending', 0, 'quote' ), array( $next->get_status(), $next->get_customer_id(), $next->get_created_via() ) );

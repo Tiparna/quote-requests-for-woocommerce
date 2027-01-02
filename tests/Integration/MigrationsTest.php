@@ -10,7 +10,12 @@ use PHPUnit\Framework\TestCase;
 use Tiparna\QuoteRequests\Migrations;
 use Tiparna\QuoteRequests\Options;
 use Tiparna\QuoteRequests\Plugin;
+use Tiparna\QuoteRequests\Scoped\Psr\Log\NullLogger as PsrNullLogger;
+use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\AdminNotice\AdminNotices;
+use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\AdminNotice\Notice;
+use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\AdminNotice\NoticeScope;
 use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\Migration\MigrationRunner;
+use Tiparna\QuoteRequests\Scoped\Tiparna\Framework\Core\PluginIdentity;
 use Tiparna\QuoteRequests\Tests\Support\CreatesQuotesTrait;
 use Tiparna\QuoteRequests\Tests\Support\RestoresOptionsTrait;
 use Tiparna\QuoteRequests\Tests\Support\WorksInGermanTrait;
@@ -293,6 +298,68 @@ final class MigrationsTest extends TestCase {
 			),
 			get_option( 'dws-internal-comments_general' )
 		);
+	}
+
+	// Each row's files stand in a theme and its parent, where v1 found them, and its pages wherever the shop put the shortcode.
+	public function test_a_shop_from_v1_reads_which_templates_and_pages_need_its_attention(): void {
+		$tell    = \array_last( Migrations::get_steps() );
+		$notices = new AdminNotices( new PluginIdentity( TIPARNA_QRWC_FILE, Plugin::SLUG, Plugin::PREFIX ), new PsrNullLogger() );
+		$read    = static fn (): array => \array_column( \array_map( static fn ( Notice $notice ): array => $notice->to_array(), $notices->get_notices( NoticeScope::Site ) ), 'message', 'id' );
+		$root    = get_temp_dir() . 'tiparna-qrwc-themes';
+		$files   = array( 'child/woocommerce/quote-requests/myaccount/quotes.php', 'parent/emails/plain/admin-new-quote-request.php', 'parent/woocommerce/quote-requests/myaccount/quotes.php', 'parent/quote-requests-for-woocommerce/pdf.php' );
+		foreach ( $files as $file ) {
+			wp_mkdir_p( \dirname( "$root/$file" ) );
+			\file_put_contents( "$root/$file", '<?php' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A theme of the row's own.
+		}
+
+		$folders  = array(
+			'theme_root'           => static fn (): string => $root,
+			'stylesheet_directory' => static fn (): string => "$root/child",
+			'template_directory'   => static fn (): string => "$root/parent",
+		);
+		$pages    = array();
+		$contents = array(
+			'publish' => '<p>[dws_qrwc_quote_tracking]</p>',
+			'draft'   => '[dws_qrwc_quote_tracking /]',
+			'private' => 'No [dws_qrwc] here.',
+			'trash'   => '[dws_qrwc_quote_tracking]',
+		);
+		foreach ( $contents as $status => $content ) {
+			$pages[ $status ] = wp_insert_post(
+				array(
+					'post_type'    => 'page',
+					'post_title'   => "Quotes & more, $status",
+					'post_status'  => $status,
+					'post_content' => $content,
+				)
+			);
+		}
+
+		try {
+			delete_option( 'quote_requests_for_woocommerce_version' );
+			$tell();
+			self::assertSame( array(), $read() );
+
+			update_option( 'quote_requests_for_woocommerce_version', '1.0.4' );
+			\array_walk( $folders, static fn ( callable $folder, string $hook ): bool => add_filter( $hook, $folder ) );
+			wp_set_template_globals();
+			$tell();
+			$told = $read();
+			self::assertSame( array( 'v1-templates', 'v1-shortcode' ), \array_keys( $told ) );
+			self::assertStringContainsString( '<code>parent/emails/plain/admin-new-quote-request.php</code>, <code>child/woocommerce/quote-requests/myaccount/quotes.php</code>.', $told['v1-templates'] );
+			self::assertStringNotContainsString( 'pdf.php', $told['v1-templates'] );
+			self::assertStringContainsString( "post={$pages['publish']}&#038;action=edit\">Quotes &amp; more, publish</a>, <a ", $told['v1-shortcode'] );
+			self::assertSame( 2, \substr_count( $told['v1-shortcode'], '<a ' ) );
+		} finally {
+			\array_walk( $folders, static fn ( callable $folder, string $hook ): bool => remove_filter( $hook, $folder ) );
+			wp_set_template_globals();
+			\array_map( static fn ( int $id ): mixed => wp_delete_post( $id, true ), $pages );
+			$notices->remove( 'v1-templates', NoticeScope::Site );
+			$notices->remove( 'v1-shortcode', NoticeScope::Site );
+			require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
+			require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
+			new \WP_Filesystem_Direct( null )->delete( $root, true );
+		}
 	}
 
 	public static function v1_sites(): array {

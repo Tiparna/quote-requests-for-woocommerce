@@ -16,7 +16,7 @@ final class SettingsTest extends TestCase {
 	use RestoresOptionsTrait;
 	use RunsRequestsTrait;
 
-	protected const array OPTIONS = array( Options::DELETE_DATA, 'tiparna_qrwc_validity_days', 'tiparna_qrwc_linked_orders_link_quotes', 'tiparna_qrwc_linked_orders_quotes_as_children', 'tiparna_qrwc_tracking_page', 'tiparna_qrwc_require_decline_reason', 'tiparna_qrwc_end_date_message', 'tiparna_qrwc_pdf_logo', 'tiparna_qrwc_pdf_footer', 'tiparna_qrwc_pdf_paper', 'tiparna_qrwc_requests_enabled', 'tiparna_qrwc_requests_customers', 'tiparna_qrwc_requests_roles', 'tiparna_qrwc_requests_products', 'tiparna_qrwc_requests_terms_product_cat', 'tiparna_qrwc_requests_terms_product_tag', 'tiparna_qrwc_requests_terms_product_brand', 'tiparna_qrwc_request_page', 'tiparna_qrwc_request_button_text', 'tiparna_qrwc_removed_from_list_message', 'tiparna_qrwc_price_disclaimer', 'tiparna_qrwc_requests_ask_address' );
+	protected const array OPTIONS = array( Options::DELETE_DATA, 'tiparna_qrwc_validity_days', 'tiparna_qrwc_linked_orders_link_quotes', 'tiparna_qrwc_linked_orders_quotes_as_children', 'tiparna_qrwc_tracking_page', 'tiparna_qrwc_require_decline_reason', 'tiparna_qrwc_end_date_message', 'tiparna_qrwc_pdf_logo', 'tiparna_qrwc_pdf_footer', 'tiparna_qrwc_pdf_paper', 'tiparna_qrwc_pdf_shop_name', 'tiparna_qrwc_pdf_shop_address', 'tiparna_qrwc_pdf_phone', 'tiparna_qrwc_requests_enabled', 'tiparna_qrwc_requests_customers', 'tiparna_qrwc_requests_roles', 'tiparna_qrwc_requests_products', 'tiparna_qrwc_requests_terms_product_cat', 'tiparna_qrwc_requests_terms_product_tag', 'tiparna_qrwc_requests_terms_product_brand', 'tiparna_qrwc_request_page', 'tiparna_qrwc_request_button_text', 'tiparna_qrwc_removed_from_list_message', 'tiparna_qrwc_price_disclaimer', 'tiparna_qrwc_requests_ask_address' );
 
 	protected const string TAB = 'tiparna-quote-requests';
 
@@ -90,14 +90,17 @@ final class SettingsTest extends TestCase {
 	public function test_the_pdfs_settings_round_trip_through_woocommerces_save(): void {
 		$this->save(
 			array(
-				'tiparna_qrwc_pdf_logo'   => ' https://example.org/logo.png ',
-				'tiparna_qrwc_pdf_footer' => "Acme Ltd.\nIBAN DE00<script></script>",
-				'tiparna_qrwc_pdf_paper'  => 'letter',
+				'tiparna_qrwc_pdf_shop_name'    => ' Acme Ltd. ',
+				'tiparna_qrwc_pdf_shop_address' => "3 Harbour Road\nArlington<script></script>",
+				'tiparna_qrwc_pdf_logo'         => ' https://example.org/logo.png ',
+				'tiparna_qrwc_pdf_footer'       => "Acme Ltd.\nIBAN DE00<script></script>",
+				'tiparna_qrwc_pdf_paper'        => 'letter',
 			)
 		);
 
 		$form = $this->render();
 		self::assertSame( array( 'https://example.org/logo.png', "Acme Ltd.\nIBAN DE00", 'letter' ), array( get_option( 'tiparna_qrwc_pdf_logo' ), get_option( 'tiparna_qrwc_pdf_footer' ), get_option( 'tiparna_qrwc_pdf_paper' ) ) );
+		self::assertSame( array( 'Acme Ltd.', "3 Harbour Road\nArlington", 'no' ), array( get_option( 'tiparna_qrwc_pdf_shop_name' ), get_option( 'tiparna_qrwc_pdf_shop_address' ), get_option( 'tiparna_qrwc_pdf_phone' ) ) );
 		self::assertSame( 'letter', $form->querySelector( '#tiparna_qrwc_pdf_paper option[selected]' )?->getAttribute( 'value' ) );
 	}
 

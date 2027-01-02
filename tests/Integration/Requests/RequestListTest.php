@@ -67,6 +67,31 @@ final class RequestListTest extends TestCase {
 		}
 	}
 
+	// As when the customer logs out, or their session has ended.
+	protected function end_visit(): void {
+		WC()->session->destroy_session();
+		wp_set_current_user( 0 );
+	}
+
+	// The first page after a login, on which WooCommerce moves the visitor's session to the account.
+	protected function log_in( int $user_id ): void {
+		$keep = static function ( bool $enabled, string $name, string $value ): bool {
+			$_COOKIE[ $name ] = $value;
+			return false;
+		};
+		add_filter( 'woocommerce_set_cookie_enabled', $keep, 10, 3 );
+		WC()->session->set_customer_session_cookie( true );
+		WC()->session->save_data();
+
+		try {
+			wp_set_current_user( $user_id );
+			WC()->session->init_session_cookie();
+		} finally {
+			remove_filter( 'woocommerce_set_cookie_enabled', $keep );
+			$_COOKIE = \array_filter( $_COOKIE, static fn ( string $name ): bool => ! \str_starts_with( $name, 'wp_woocommerce_session_' ), \ARRAY_FILTER_USE_KEY );
+		}
+	}
+
 	protected static function get_session(): array {
 		$keys = array( 'cart', 'cart_totals', 'applied_coupons', 'coupon_discount_totals', 'coupon_discount_tax_totals', 'removed_cart_contents', 'chosen_shipping_methods', 'previous_shipping_methods', 'shipping_method_counts', 'shipping_for_package_0', 'order_awaiting_payment', 'store_api_draft_order' );
 		return \array_combine( $keys, \array_map( static fn ( string $key ): string => (string) maybe_serialize( WC()->session->get( $key ) ), $keys ) );
@@ -228,6 +253,81 @@ final class RequestListTest extends TestCase {
 
 		self::assertNull( WC()->session->get( RequestList::SESSION_KEY ) );
 		self::assertSame( array(), $this->read() );
+	}
+
+	public function test_a_customers_request_outlives_their_session_until_they_empty_it(): void {
+		$grace = $this->create_user( 'grace', 'customer' );
+		$ada   = $this->create_user( 'ada', 'customer' );
+		wp_set_current_user( $grace );
+		$key = $this->add_to_request( $this->create_product( 50 ), 12, array( 'engraving' => 'C:\\parts "12"' ) );
+
+		$this->end_visit();
+		self::assertSame( array(), $this->read() );
+		wp_set_current_user( $ada );
+		self::assertSame( array(), $this->read() );
+		wp_set_current_user( $grace );
+		$list  = new RequestList();
+		$items = $list->open()->get_cart();
+		$list->close();
+		self::assertSame( array( 12, 'C:\\parts "12"' ), array( $items[ $key ]['quantity'], $items[ $key ]['engraving'] ) );
+
+		$list->open()->remove_cart_item( $key );
+		$list->close();
+		$this->end_visit();
+		wp_set_current_user( $grace );
+		self::assertSame( array(), $this->read() );
+	}
+
+	public function test_what_can_no_longer_be_requested_also_leaves_what_the_account_kept(): void {
+		$grace   = $this->create_user( 'grace', 'customer' );
+		$product = $this->create_product( 5 );
+		wp_set_current_user( $grace );
+		$this->add_to_request( $product );
+		$this->end_visit();
+		$product->delete( true );
+		wp_set_current_user( $grace );
+
+		self::assertSame( array(), $this->read() );
+		self::assertCount( 1, wc_get_notices( 'notice' ) );
+
+		wc_clear_notices();
+		$this->read();
+		self::assertSame( array(), wc_get_notices() );
+	}
+
+	public function test_a_login_adds_the_visitors_request_to_what_the_account_kept(): void {
+		$grace = $this->create_user( 'grace', 'customer' );
+		$both  = $this->create_product( 50 );
+		wp_set_current_user( $grace );
+		$kept   = $this->add_to_request( $this->create_product( 50 ), 12 );
+		$shared = $this->add_to_request( $both, 5 );
+		$this->end_visit();
+		$this->add_to_request( $both, 2 );
+		$new = $this->add_to_request( $this->create_product( 50 ), 3 );
+
+		$this->log_in( $grace );
+		self::assertSame( array( $kept => 12, $shared => 2, $new => 3 ), $this->read() ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- The quantities.
+
+		// The account has it although the customer opened no page of their request in this session.
+		$this->end_visit();
+		wp_set_current_user( $grace );
+		self::assertSame( array( $kept => 12, $shared => 2, $new => 3 ), $this->read() ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- The quantities.
+	}
+
+	public function test_a_site_that_keeps_no_carts_keeps_no_requests(): void {
+		$grace = $this->create_user( 'grace', 'customer' );
+		wp_set_current_user( $grace );
+		$key = $this->add_to_request( $this->create_product( 5 ) );
+		add_filter( 'woocommerce_persistent_cart_enabled', '__return_false' );
+		$this->end_visit();
+		wp_set_current_user( $grace );
+		self::assertSame( array(), $this->read() );
+
+		$this->add_to_request( $this->create_product( 5 ) );
+		$this->end_visit();
+		remove_filter( 'woocommerce_persistent_cart_enabled', '__return_false' );
+		wp_set_current_user( $grace );
+		self::assertSame( array( $key => 1 ), $this->read() );
 	}
 
 	// A part looks for the product it belongs to.

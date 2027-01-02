@@ -151,6 +151,7 @@ final class UninstallTest extends TestCase {
 		$product = new \WC_Product_Simple();
 		$product->update_meta_data( '_tiparna_qrwc_requestable', 'yes' );
 		$product_id = $product->save();
+		update_user_option( self::USER, 'tiparna_qrwc_saved_request', array( 'seeded' ) );
 		update_option( Options::DELETE_DATA, $setting );
 		if ( $constant ) {
 			\define( 'TIPARNA_QRWC_REMOVE_ALL_DATA', true );
@@ -162,6 +163,7 @@ final class UninstallTest extends TestCase {
 
 			self::assertSame( $keeps_settings ? $setting : false, get_option( Options::DELETE_DATA ) );
 			self::assertSame( $keeps_settings ? 'yes' : '', get_post_meta( $product_id, '_tiparna_qrwc_requestable', true ) );
+			self::assertSame( $keeps_settings ? array( 'seeded' ) : false, get_user_option( 'tiparna_qrwc_saved_request', self::USER ) );
 			foreach ( $rows as $storage => list( $quote_id, $quote_rows, $order_id, $order_rows ) ) {
 				self::assertSame( $keeps_quotes ? $quote_rows : 0, $this->count_rows( $quote_id ), $storage );
 				self::assertSame( $order_rows, $this->count_rows( $order_id ), $storage );
@@ -170,6 +172,7 @@ final class UninstallTest extends TestCase {
 			self::assertSame( '0', $wpdb->get_var( "SELECT COUNT(*) FROM $wpdb->commentmeta meta LEFT JOIN $wpdb->comments comment ON comment.comment_ID = meta.comment_id WHERE meta.meta_key = 'seeded' AND comment.comment_ID IS NULL" ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Finds rows no API reaches.
 			self::assertSame( '0', $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}woocommerce_order_itemmeta meta LEFT JOIN {$wpdb->prefix}woocommerce_order_items item ON item.order_item_id = meta.order_item_id WHERE meta.meta_key = 'seeded' AND item.order_item_id IS NULL" ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Finds rows no API reaches.
 		} finally {
+			delete_user_option( self::USER, 'tiparna_qrwc_saved_request' );
 			wp_delete_post( $product_id, true );
 			$wpdb->query( $wpdb->prepare( "UPDATE $wpdb->posts SET post_type = 'tiparna_shop_quote' WHERE ID = %d", $rows['posts'][0] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- WooCommerce deletes only the orders of a type it knows.
 			wp_cache_flush();

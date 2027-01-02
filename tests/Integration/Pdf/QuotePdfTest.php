@@ -19,7 +19,7 @@ final class QuotePdfTest extends TestCase {
 	use RecordsMessagesTrait;
 	use RestoresOptionsTrait;
 
-	protected const array OPTIONS = array( 'tiparna_qrwc_pdf_logo', 'tiparna_qrwc_pdf_footer', 'tiparna_qrwc_pdf_paper', 'woocommerce_email_header_image', 'woocommerce_ship_to_destination' );
+	protected const array OPTIONS = array( 'tiparna_qrwc_pdf_logo', 'tiparna_qrwc_pdf_footer', 'tiparna_qrwc_pdf_paper', 'tiparna_qrwc_pdf_shop_name', 'tiparna_qrwc_pdf_shop_address', 'tiparna_qrwc_pdf_phone', 'blogname', 'woocommerce_store_address', 'woocommerce_email_header_image', 'woocommerce_ship_to_destination' );
 
 	// One pixel without transparency, for which the PDF library would need ImageMagick's formats, which the container lacks.
 	protected const string PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
@@ -47,6 +47,39 @@ final class QuotePdfTest extends TestCase {
 		self::assertSame( array(), $this->logged );
 	}
 
+	public function test_the_pdf_names_the_shop_as_its_settings_do_or_as_the_website_does(): void {
+		update_option( 'blogname', 'Acme & Sons online' );
+		update_option( 'woocommerce_store_address', '3 Harbour Road' );
+		delete_option( 'tiparna_qrwc_pdf_shop_name' );
+		delete_option( 'tiparna_qrwc_pdf_shop_address' );
+		$quote = $this->create_offer();
+
+		list( $html ) = $this->make( $quote );
+		self::assertStringContainsString( '<strong>Acme &amp; Sons online</strong>', $html );
+		self::assertStringContainsString( '3 Harbour Road', $html );
+
+		update_option( 'tiparna_qrwc_pdf_shop_name', 'Acme & Sons Ltd.' );
+		update_option( 'tiparna_qrwc_pdf_shop_address', "Shop <7>\n4 Mill Lane" );
+
+		list( $html ) = $this->make( $quote );
+		self::assertStringContainsString( '<strong>Acme &amp; Sons Ltd.</strong>', $html );
+		self::assertMatchesRegularExpression( '~Shop &lt;7&gt;<br>\s4 Mill Lane~', $html );
+		self::assertStringNotContainsString( 'online', $html );
+		self::assertStringNotContainsString( '3 Harbour Road', $html );
+	}
+
+	public function test_the_customers_phone_numbers_print_unless_the_shop_leaves_them_out(): void {
+		delete_option( 'tiparna_qrwc_pdf_phone' );
+		$quote = $this->create_offer();
+		$quote->set_shipping_phone( '555-0199' );
+
+		list( $html ) = $this->make( $quote );
+		self::assertSame( array( true, true ), array( \str_contains( $html, '555-0100' ), \str_contains( $html, '555-0199' ) ) );
+
+		update_option( 'tiparna_qrwc_pdf_phone', 'no' );
+		self::assertStringNotContainsString( '555-01', $this->make( $quote )[0] );
+	}
+
 	public static function deliveries(): array {
 		return array(
 			'by-courier'             => array( 'flat_rate', 'shipping', true ),
@@ -62,6 +95,7 @@ final class QuotePdfTest extends TestCase {
 	public function test_the_pdf_names_the_shipping_address_where_it_counts( ?string $method, string $destination, bool $is_named, bool $is_kept_back = false ): void {
 		update_option( 'woocommerce_ship_to_destination', $destination );
 		$quote = $this->create_offer();
+		$quote->set_shipping_phone( '555-0199' );
 		\is_null( $method ) ? $quote->remove_order_items( 'shipping' ) : \current( $quote->get_shipping_methods() )->set_method_id( $method );
 		$is_kept_back && add_filter( 'woocommerce_order_needs_shipping_address', '__return_false' );
 
@@ -73,7 +107,7 @@ final class QuotePdfTest extends TestCase {
 
 		self::assertNotNull( $pdf );
 		self::assertStringContainsString( '1 Main Street', $html );
-		self::assertSame( $is_named, \str_contains( $html, '2 Side Street' ) );
+		self::assertSame( array( $is_named, $is_named ), array( \str_contains( $html, '2 Side Street' ), \str_contains( $html, '555-0199' ) ) );
 	}
 
 	public static function papers(): array {

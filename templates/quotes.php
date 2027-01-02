@@ -64,10 +64,12 @@ if ( array() === $quotes ) {
 									}
 									break;
 								default:
+									$tiparna_qrwc_v1_id = strtolower( str_replace( array( ' ', '\\' ), '_', $tiparna_qrwc_id ) );
+
 									/**
 									 * Prints a quote's cell in a column that other code added to the list of quotes in the customer's account.
 									 *
-									 * The dynamic portion of the hook name, `$tiparna_qrwc_id`, is the column, as it was added.
+									 * The dynamic portion of the hook name, `$tiparna_qrwc_v1_id`, is the column in lower case, with spaces and backslashes as underscores.
 									 *
 									 * @since       1.0.0
 									 * @version     2.0.0
@@ -75,7 +77,7 @@ if ( array() === $quotes ) {
 									 *
 									 * @param       Tiparna_QRWC_Quote $quote The quote.
 									 */
-									do_action_deprecated( "quote_requests_for_woocommerce/account/quotes_list/columns/$tiparna_qrwc_id", array( $tiparna_qrwc_quote ), '2.0.0', 'quote_requests_for_woocommerce/account/render_column' );
+									do_action_deprecated( "quote_requests_for_woocommerce/account/quotes_list/columns/$tiparna_qrwc_v1_id", array( $tiparna_qrwc_quote ), '2.0.0', 'quote_requests_for_woocommerce/account/render_column' );
 
 									/**
 									 * Prints a quote's cell in a column that other code added to the list of quotes in the customer's account.

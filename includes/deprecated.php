@@ -266,7 +266,7 @@ function dws_qrwc_get_quote_statuses( bool $include_wc = true ): array {
 	_deprecated_function( __FUNCTION__, '2.0.0' );
 	$statuses = OrderType::get_statuses();
 
-	return $include_wc ? $statuses : array_combine( str_replace( 'wc-', '', array_keys( $statuses ) ), $statuses );
+	return $include_wc ? $statuses : array_combine( (array) preg_replace( '/^wc-/', '', array_keys( $statuses ) ), $statuses );
 }
 
 /**
@@ -284,7 +284,7 @@ function dws_qrwc_get_quote_statuses( bool $include_wc = true ): array {
  */
 function dws_qrwc_get_quote_status_name( string $status ): string {
 	_deprecated_function( __FUNCTION__, '2.0.0' );
-	$status = str_replace( 'wc-', '', $status );
+	$status = (string) preg_replace( '/^wc-/', '', $status );
 
 	return OrderType::get_statuses()[ "wc-$status" ] ?? $status;
 }

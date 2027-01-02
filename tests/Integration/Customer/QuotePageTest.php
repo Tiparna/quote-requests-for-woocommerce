@@ -469,7 +469,9 @@ final class QuotePageTest extends TestCase {
 		delete_transient( '_wc_activation_redirect' ); // For 30 seconds after its activation, WooCommerce sends the first request in wp-admin to its setup.
 		// The first request in wp-admin of a new shop turns on WooCommerce's cache of products, which this process would read from without the hooks that empty it.
 		$not_new = "--exec=WP_CLI::add_wp_hook( 'pre_option_woocommerce_newly_installed', static fn (): string => 'no' );";
-		$request = self::request( 'echo wp_json_encode( array( is_null( WC()->session ), function_exists( "wc_print_notices" ), str_contains( do_blocks( "<!-- wp:tiparna-quote-requests/quote /-->" ), "quote_email" ), did_action( "woocommerce_newly_installed" ) ) );', '--context=admin', $not_new );
+		// The request looks for updates of WordPress, which warns where the site has no internet.
+		$offline = "--exec=WP_CLI::add_wp_hook( 'pre_http_request', '__return_empty_array' );";
+		$request = self::request( 'echo wp_json_encode( array( is_null( WC()->session ), function_exists( "wc_print_notices" ), str_contains( do_blocks( "<!-- wp:tiparna-quote-requests/quote /-->" ), "quote_email" ), did_action( "woocommerce_newly_installed" ) ) );', '--context=admin', $not_new, $offline );
 
 		self::assertSame( '[true,false,true,0]', $request['last'], $request['output'] );
 	}
